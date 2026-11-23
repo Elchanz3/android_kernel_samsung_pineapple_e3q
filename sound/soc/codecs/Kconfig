@@ -382,6 +382,8 @@ config SND_SOC_WM_ADSP
 	default y if SND_SOC_CS35L45_SPI=y
 	default y if SND_SOC_CS35L45_I2C=y
 	default y if SND_SOC_CS35L56=y
+	default y if SND_SOC_CS35L43=y
+
 	default m if SND_SOC_MADERA=m
 	default m if SND_SOC_CS47L24=m
 	default m if SND_SOC_WM5102=m
@@ -392,6 +394,8 @@ config SND_SOC_WM_ADSP
 	default m if SND_SOC_CS35L45_SPI=m
 	default m if SND_SOC_CS35L45_I2C=m
 	default m if SND_SOC_CS35L56=m
+	default m if SND_SOC_CS35L43=m
+
 
 config SND_SOC_AB8500_CODEC
 	tristate
@@ -684,6 +688,16 @@ config SND_SOC_CHV3_CODEC
 	  Enable support for the Google Chameleon v3 audio codec.
 	  This codec does not have a control interface, it always outputs
 	  8 channel S32_LE audio.
+config SND_SOC_CIRRUS_AMP
+	tristate "Cirrus Logic Amp Feature drivers"
+	  Enable support for Cirrus Logic smart speaker amplifier factory
+	  driver. Supports various smart amp functions, such as firmware
+	  calibration, data logging, etc. Compatible with CS35L40 and CS35L46
+	  amplifiers.
+
+config SND_SOC_CIRRUS_REINIT_SYSFS
+	tristate "Cirrus Logic Amp SysFS Reinit"
+
 
 config SND_SOC_CPCAP
 	tristate "Motorola CPCAP codec"
@@ -740,6 +754,26 @@ config SND_SOC_CS35L41_I2C
 	select SND_SOC_CS35L41_LIB
 	select SND_SOC_CS35L41
 	select REGMAP_I2C
+
+config SND_SOC_CS35L43
+	tristate "Cirrus Logic CS35L43 CODEC"
+
+config SND_SOC_CS35L43_I2C
+	tristate "Cirrus Logic CS35L43 CODEC (I2C)"
+	depends on I2C
+	select REGMAP_I2C
+	select SND_SOC_CS35L43
+
+config SND_SOC_CS35L43_SPI
+	tristate "Cirrus Logic CS35L43 CODEC (SPI)"
+	depends on SPI_MASTER
+	select REGMAP_SPI
+	select SND_SOC_CS35L43
+
+config SND_SOC_CS40L26
+	tristate "Cirrus Logic CS40L26 Stub CODEC"
+
+
 
 config SND_SOC_CS35L45
 	tristate
