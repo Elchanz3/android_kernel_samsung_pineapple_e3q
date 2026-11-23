@@ -401,6 +401,8 @@ static int wm_coeff_info(struct snd_kcontrol *kctl,
 static int wm_coeff_put(struct snd_kcontrol *kctl,
 			struct snd_ctl_elem_value *ucontrol)
 {
+	struct snd_soc_component *component = snd_soc_kcontrol_component(kctl);
+	struct wm_adsp *dsp = snd_soc_component_get_drvdata(component);
 	struct soc_bytes_ext *bytes_ext =
 		(struct soc_bytes_ext *)kctl->private_value;
 	struct wm_coeff_ctl *ctl = bytes_ext_to_ctl(bytes_ext);
@@ -408,9 +410,11 @@ static int wm_coeff_put(struct snd_kcontrol *kctl,
 	char *p = ucontrol->value.bytes.data;
 	int ret = 0;
 
-	mutex_lock(&cs_ctl->dsp->pwr_lock);
-	ret = cs_dsp_coeff_write_ctrl(cs_ctl, 0, p, cs_ctl->len);
-	mutex_unlock(&cs_ctl->dsp->pwr_lock);
+	if (!dsp->hibernate) {
+		mutex_lock(&cs_ctl->dsp->pwr_lock);
+		ret = cs_dsp_coeff_write_ctrl(cs_ctl, 0, p, cs_ctl->len);
+		mutex_unlock(&cs_ctl->dsp->pwr_lock);
+	}
 
 	return ret;
 }
@@ -418,12 +422,17 @@ static int wm_coeff_put(struct snd_kcontrol *kctl,
 static int wm_coeff_tlv_put(struct snd_kcontrol *kctl,
 			    const unsigned int __user *bytes, unsigned int size)
 {
+	struct snd_soc_component *component = snd_soc_kcontrol_component(kctl);
+	struct wm_adsp *dsp = snd_soc_component_get_drvdata(component);
 	struct soc_bytes_ext *bytes_ext =
 		(struct soc_bytes_ext *)kctl->private_value;
 	struct wm_coeff_ctl *ctl = bytes_ext_to_ctl(bytes_ext);
 	struct cs_dsp_coeff_ctl *cs_ctl = ctl->cs_ctl;
 	void *scratch;
 	int ret = 0;
+
+	if (dsp->hibernate)
+		return 0;
 
 	scratch = vmalloc(size);
 	if (!scratch)
@@ -444,6 +453,8 @@ static int wm_coeff_tlv_put(struct snd_kcontrol *kctl,
 static int wm_coeff_put_acked(struct snd_kcontrol *kctl,
 			      struct snd_ctl_elem_value *ucontrol)
 {
+	struct snd_soc_component *component = snd_soc_kcontrol_component(kctl);
+	struct wm_adsp *dsp = snd_soc_component_get_drvdata(component);
 	struct soc_bytes_ext *bytes_ext =
 		(struct soc_bytes_ext *)kctl->private_value;
 	struct wm_coeff_ctl *ctl = bytes_ext_to_ctl(bytes_ext);
@@ -451,7 +462,7 @@ static int wm_coeff_put_acked(struct snd_kcontrol *kctl,
 	unsigned int val = ucontrol->value.integer.value[0];
 	int ret;
 
-	if (val == 0)
+	if (val == 0 || dsp->hibernate)
 		return 0;	/* 0 means no event */
 
 	mutex_lock(&cs_ctl->dsp->pwr_lock);
@@ -472,16 +483,20 @@ static int wm_coeff_put_acked(struct snd_kcontrol *kctl,
 static int wm_coeff_get(struct snd_kcontrol *kctl,
 			struct snd_ctl_elem_value *ucontrol)
 {
+	struct snd_soc_component *component = snd_soc_kcontrol_component(kctl);
+	struct wm_adsp *dsp = snd_soc_component_get_drvdata(component);
 	struct soc_bytes_ext *bytes_ext =
 		(struct soc_bytes_ext *)kctl->private_value;
 	struct wm_coeff_ctl *ctl = bytes_ext_to_ctl(bytes_ext);
 	struct cs_dsp_coeff_ctl *cs_ctl = ctl->cs_ctl;
 	char *p = ucontrol->value.bytes.data;
-	int ret;
+	int ret = 0;
 
-	mutex_lock(&cs_ctl->dsp->pwr_lock);
-	ret = cs_dsp_coeff_read_ctrl(cs_ctl, 0, p, cs_ctl->len);
-	mutex_unlock(&cs_ctl->dsp->pwr_lock);
+	if (!dsp->hibernate) {
+		mutex_lock(&cs_ctl->dsp->pwr_lock);
+		ret = cs_dsp_coeff_read_ctrl(cs_ctl, 0, p, cs_ctl->len);
+		mutex_unlock(&cs_ctl->dsp->pwr_lock);
+	}
 
 	return ret;
 }
@@ -489,20 +504,24 @@ static int wm_coeff_get(struct snd_kcontrol *kctl,
 static int wm_coeff_tlv_get(struct snd_kcontrol *kctl,
 			    unsigned int __user *bytes, unsigned int size)
 {
+	struct snd_soc_component *component = snd_soc_kcontrol_component(kctl);
+	struct wm_adsp *dsp = snd_soc_component_get_drvdata(component);
 	struct soc_bytes_ext *bytes_ext =
 		(struct soc_bytes_ext *)kctl->private_value;
 	struct wm_coeff_ctl *ctl = bytes_ext_to_ctl(bytes_ext);
 	struct cs_dsp_coeff_ctl *cs_ctl = ctl->cs_ctl;
 	int ret = 0;
 
-	mutex_lock(&cs_ctl->dsp->pwr_lock);
+	if (!dsp->hibernate) {
+		mutex_lock(&cs_ctl->dsp->pwr_lock);
 
-	ret = cs_dsp_coeff_read_ctrl(cs_ctl, 0, cs_ctl->cache, size);
+		ret = cs_dsp_coeff_read_ctrl(cs_ctl, 0, cs_ctl->cache, size);
 
-	if (!ret && copy_to_user(bytes, cs_ctl->cache, size))
-		ret = -EFAULT;
+		if (!ret && copy_to_user(bytes, cs_ctl->cache, size))
+			ret = -EFAULT;
 
-	mutex_unlock(&cs_ctl->dsp->pwr_lock);
+		mutex_unlock(&cs_ctl->dsp->pwr_lock);
+	}
 
 	return ret;
 }
@@ -700,6 +719,9 @@ int wm_adsp_write_ctl(struct wm_adsp *dsp, const char *name, int type,
 	struct wm_coeff_ctl *ctl;
 	int ret;
 
+	if (dsp->hibernate)
+		return 0;
+
 	mutex_lock(&dsp->cs_dsp.pwr_lock);
 	cs_ctl = cs_dsp_get_ctl(&dsp->cs_dsp, name, type, alg);
 	ret = cs_dsp_coeff_write_ctrl(cs_ctl, 0, buf, len);
@@ -720,12 +742,15 @@ EXPORT_SYMBOL_GPL(wm_adsp_write_ctl);
 int wm_adsp_read_ctl(struct wm_adsp *dsp, const char *name, int type,
 		     unsigned int alg, void *buf, size_t len)
 {
-	int ret;
+	int ret = 0;
 
-	mutex_lock(&dsp->cs_dsp.pwr_lock);
-	ret = cs_dsp_coeff_read_ctrl(cs_dsp_get_ctl(&dsp->cs_dsp, name, type, alg),
-				     0, buf, len);
-	mutex_unlock(&dsp->cs_dsp.pwr_lock);
+
+	if (!dsp->hibernate) {
+		mutex_lock(&dsp->cs_dsp.pwr_lock);
+		ret = cs_dsp_coeff_read_ctrl(cs_dsp_get_ctl(&dsp->cs_dsp, name, type, alg),
+				      0, buf, len);
+		mutex_unlock(&dsp->cs_dsp.pwr_lock);
+	}
 
 	return ret;
 }
