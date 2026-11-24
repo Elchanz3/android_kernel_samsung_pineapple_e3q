@@ -37,6 +37,12 @@
 #include <trace/events/rproc_qcom.h>
 #include <linux/interconnect.h>
 
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+#include <linux/time.h>
+#include <linux/ktime.h>
+#include <linux/of_gpio.h>
+#include <linux/gpio.h>
+#endif
 #include "qcom_common.h"
 #include "qcom_pil_info.h"
 #include "qcom_q6v5.h"
@@ -44,6 +50,22 @@
 
 #define ADSP_DECRYPT_SHUTDOWN_DELAY_MS	100
 #define RPROC_HANDOVER_POLL_DELAY_MS	1
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+#define SENSOR_SUPPLY_NAME "sensor_vdd"
+#define SUBSENSOR_SUPPLY_NAME "subsensor_vdd"
+#define PROX_VDD_NAME "prox_vdd"
+#define SUBSENSOR_VDD_MAX_RETRY		50
+#endif
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+static int sensor_supply_reg_idx = -1;
+static int subsensor_supply_reg_idx = -1;
+static int prox_vdd_reg_idx = -1;
+static int prox_vdd_retry_cnt;
+static int subsensor_vdd_retry_cnt;
+static bool set_subsensor_vdd_done;
+static bool is_need_subsensor;
+static bool is_need_subvdd_disable;
+#endif
 
 #define MAX_ASSIGN_COUNT 3
 
@@ -164,7 +186,175 @@ struct qcom_adsp {
 	bool check_status;
 	bool rproc_ddr_set_icc_low_svs;
 	unsigned int rproc_ddr_lowsvs_icc_bw;
+	struct workqueue_struct *adsp_wq;
+	struct work_struct ssr_handler;
 };
+
+struct msm_ipc_subsys_request {
+	char name[16];
+	char reason[16];
+	int request_id;
+};
+
+enum {
+	SUBSYS_CR_REQ = 0,
+	SUBSYS_RES_REQ,
+};
+
+static ssize_t ssr_store(struct device *dev, struct device_attribute *attr, const char *buf,
+		size_t count)
+{
+	struct msm_ipc_subsys_request *req = (struct msm_ipc_subsys_request *)buf;
+	struct platform_device *pdev = container_of(dev, struct platform_device, dev);
+	struct qcom_adsp *adsp = (struct qcom_adsp *)platform_get_drvdata(pdev);
+	struct rproc *rproc = adsp->rproc;
+
+	if (count < sizeof(struct msm_ipc_subsys_request)) {
+		dev_err(&rproc->dev, "Invalid argument for SSR (%d!=%d)\n",
+			count, sizeof(struct msm_ipc_subsys_request));
+		return -EINVAL;
+	}
+
+	/* NOTE: it supports only "modem" */
+	if (strncmp(req->name, "modem", 5) != 0) {
+		dev_err(&rproc->dev, "unsupported subsys: %s\n", req->name);
+		return -EPERM;
+	}
+
+	switch (req->request_id) {
+	case SUBSYS_CR_REQ:
+		panic("RIL triggered %s crash %s", req->name, req->reason);
+		break;
+	case SUBSYS_RES_REQ:
+		dev_info(&rproc->dev, "silent_ssr: %s\n", req->name);
+
+		/* Prevent suspend while the remoteproc is being recovered */
+		pm_stay_awake(rproc->dev.parent);
+
+		queue_work(adsp->adsp_wq, &adsp->ssr_handler);
+		break;
+	default:
+		dev_err(&rproc->dev, "Invalid request %d\n", req->request_id);
+		return -EINVAL;
+	}
+
+	return count;
+}
+static DEVICE_ATTR_WO(ssr);
+
+static void adsp_ssr_handler_work(struct work_struct *work)
+{
+	struct qcom_adsp *adsp = container_of(work, struct qcom_adsp, ssr_handler);
+	struct qcom_q6v5 *q6v5 = &adsp->q6v5;
+	struct rproc *rproc = adsp->rproc;
+	struct rproc_subdev *subdev;
+	const struct firmware *firmware_p;
+	int ret;
+
+	dev_info(&rproc->dev, "trigger sussystem restart - %s\n", rproc->firmware);
+
+	ret = mutex_lock_interruptible(&rproc->lock);
+	if (ret) {
+		dev_err(&rproc->dev, "can't lock rproc %s: %d\n", rproc->name, ret);
+		goto exit;
+	}
+
+	if (!atomic_read(&rproc->power)) {
+		dev_err(&rproc->dev, "already offline rproc %s: %d\n", rproc->name, ret);
+		goto proc_unlock;
+	}
+
+	spin_lock_irq(&q6v5->silent_ssr_lock);
+	atomic_set(&q6v5->ssr_in_prog, 1);
+	spin_unlock_irq(&q6v5->silent_ssr_lock);
+
+	/* Stop any subdevices for the remote processor */
+	list_for_each_entry_reverse(subdev, &rproc->subdevs, node) {
+		if (subdev->stop)
+			subdev->stop(subdev, false);
+	}
+
+	/* power off the remote processor */
+	ret = rproc->ops->stop(rproc);
+	if (ret) {
+		dev_err(&rproc->dev, "can't stop rproc: %d\n", ret);
+		goto proc_unlock;
+	}
+
+	list_for_each_entry_reverse(subdev, &rproc->subdevs, node) {
+		if (subdev->unprepare)
+			subdev->unprepare(subdev);
+	}
+
+	rproc->state = RPROC_OFFLINE;
+
+	/* load firmware */
+	ret = request_firmware(&firmware_p, rproc->firmware, &rproc->dev);
+	if (ret < 0) {
+		dev_err(&rproc->dev, "request_firmware failed: %d\n", ret);
+		goto proc_unlock;
+	}
+
+	if (rproc->ops->load) {
+		ret = rproc->ops->load(rproc, firmware_p);
+		if (ret) {
+			dev_err(&rproc->dev, "failed to load fw: %d\n", ret);
+			goto out;
+		}
+	}
+
+	list_for_each_entry(subdev, &rproc->subdevs, node) {
+		if (subdev->prepare) {
+			ret = subdev->prepare(subdev);
+			if (ret)
+				goto unroll_preparation;
+		}
+	}
+
+	/* power up the remote processor */
+	ret = rproc->ops->start(rproc);
+	if (ret) {
+		dev_err(&rproc->dev, "can't start rproc %s: %d\n", rproc->name, ret);
+		goto unroll_preparation;
+	}
+
+	list_for_each_entry(subdev, &rproc->subdevs, node) {
+		if (subdev->start) {
+			ret = subdev->start(subdev);
+			if (ret)
+				goto unroll_registration;
+		}
+	}
+
+	rproc->state = RPROC_RUNNING;
+
+	dev_info(&rproc->dev, "remote processor %s is now up\n", rproc->name);
+
+	goto out;
+
+unroll_registration:
+	list_for_each_entry_continue_reverse(subdev, &rproc->subdevs, node) {
+		if (subdev->stop)
+			subdev->stop(subdev, true);
+	}
+
+	rproc->ops->stop(rproc);
+
+unroll_preparation:
+	list_for_each_entry_continue_reverse(subdev, &rproc->subdevs, node) {
+		if (subdev->unprepare)
+			subdev->unprepare(subdev);
+	}
+out:
+	release_firmware(firmware_p);
+proc_unlock:
+	spin_lock_irq(&q6v5->silent_ssr_lock);
+	atomic_set(&q6v5->ssr_in_prog, 0);
+	spin_unlock_irq(&q6v5->silent_ssr_lock);
+	mutex_unlock(&rproc->lock);
+exit:
+	pm_relax(rproc->dev.parent);
+}
 
 static ssize_t txn_id_show(struct device *dev, struct device_attribute *attr, char *buf)
 {
@@ -248,6 +438,10 @@ static void adsp_minidump(struct rproc *rproc)
 
 	if (rproc->dump_conf == RPROC_COREDUMP_DISABLED)
 		goto exit;
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+	if (strstr(rproc->name, "adsp") && !rproc->fssr_dump)
+		goto exit;
+#endif
 
 	qcom_minidump(rproc, adsp->minidump_dev, adsp->minidump_id, adsp_segment_dump,
 			adsp->both_dumps);
@@ -256,11 +450,56 @@ exit:
 	trace_rproc_qcom_event(dev_name(adsp->dev), "adsp_minidump", "exit");
 }
 
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+static void disable_regulators_sensor_vdd(struct qcom_adsp *adsp)
+{
+	dev_info(adsp->dev, "%s Regulator disable: %s %d uV %d uA\n", __func__,
+		SENSOR_SUPPLY_NAME, adsp->regs[sensor_supply_reg_idx].uV,
+		adsp->regs[sensor_supply_reg_idx].uA);
+	regulator_set_voltage(adsp->regs[sensor_supply_reg_idx].reg, 0, INT_MAX);
+	regulator_set_load(adsp->regs[sensor_supply_reg_idx].reg, 0);
+	regulator_disable(adsp->regs[sensor_supply_reg_idx].reg);
+
+	if (subsensor_supply_reg_idx > 0) {
+		dev_info(adsp->dev, "%s Regulator disable: %s %d uV %d uA\n", __func__,
+			SUBSENSOR_SUPPLY_NAME, adsp->regs[subsensor_supply_reg_idx].uV,
+			adsp->regs[subsensor_supply_reg_idx].uA);
+		regulator_set_voltage(adsp->regs[subsensor_supply_reg_idx].reg, 0, INT_MAX);
+		regulator_set_load(adsp->regs[subsensor_supply_reg_idx].reg, 0);
+		regulator_disable(adsp->regs[subsensor_supply_reg_idx].reg);
+	}
+
+	if (prox_vdd_reg_idx > 0) {
+		dev_info(adsp->dev, "%s Regulator disable: %s %d uV %d uA\n", __func__,
+			PROX_VDD_NAME, adsp->regs[prox_vdd_reg_idx].uV,
+			adsp->regs[prox_vdd_reg_idx].uA);
+		regulator_set_voltage(adsp->regs[prox_vdd_reg_idx].reg, 0, INT_MAX);
+		regulator_set_load(adsp->regs[prox_vdd_reg_idx].reg, 0);
+		regulator_disable(adsp->regs[prox_vdd_reg_idx].reg);
+	}
+}
+#endif
+
 static void disable_regulators(struct qcom_adsp *adsp)
 {
 	int i;
 
 	for (i = (adsp->reg_cnt - 1); i >= 0; i--) {
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+		if (!strcmp(adsp->info_name, "adsp")) {
+			if ((i == sensor_supply_reg_idx)
+				|| (i == subsensor_supply_reg_idx)
+				|| (i == prox_vdd_reg_idx)) {
+				dev_info(adsp->dev, "skip disabling %s, idx: %d",
+					SENSOR_SUPPLY_NAME, i);
+				continue;
+			}
+			if (IS_ERR(adsp->regs[i].reg)) {
+				dev_info(adsp->dev, "skip disabling idx: %d", i);
+				continue;
+			}
+		}
+#endif
 		regulator_set_voltage(adsp->regs[i].reg, 0, INT_MAX);
 		regulator_set_load(adsp->regs[i].reg, 0);
 		regulator_disable(adsp->regs[i].reg);
@@ -271,6 +510,14 @@ static int enable_regulators(struct qcom_adsp *adsp)
 	int i, rc = 0;
 
 	for (i = 0; i < adsp->reg_cnt; i++) {
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+		if (!strcmp(adsp->info_name, "adsp")) {
+			if (IS_ERR(adsp->regs[i].reg)) {
+				dev_info(adsp->dev, "skip enabling idx: %d", i);
+				continue;
+			}
+		}
+#endif
 		regulator_set_voltage(adsp->regs[i].reg, adsp->regs[i].uV, INT_MAX);
 		regulator_set_load(adsp->regs[i].reg, adsp->regs[i].uA);
 		rc = regulator_enable(adsp->regs[i].reg);
@@ -1087,6 +1334,10 @@ static int adsp_stop(struct rproc *rproc)
 	handover = qcom_q6v5_unprepare(&adsp->q6v5);
 	if (handover)
 		qcom_pas_handover(&adsp->q6v5);
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+	if (!strcmp(adsp->info_name, "adsp") && sensor_supply_reg_idx > 0)
+		disable_regulators_sensor_vdd(adsp);
+#endif
 
 	add_mpss_dsm_mem_ssr_dump(adsp);
 
@@ -1164,6 +1415,30 @@ static int adsp_init_clock(struct qcom_adsp *adsp)
 	return 0;
 }
 
+static bool adsp_need_subsensor(struct device *dev)
+{
+	int upper_c2c_det = -1;
+	int gpio_level = 0;	// low:Set, high:SMD
+
+	upper_c2c_det = of_get_named_gpio(dev->of_node, 
+			"upper-c2c-det-gpio", 0);
+
+	if (gpio_is_valid(upper_c2c_det)) {
+		gpio_level = gpio_get_value(upper_c2c_det);
+		dev_info(dev, "%s: need subsensor(%d):%s\n",
+				__func__, upper_c2c_det, gpio_level ? 
+				"No(SMD)":"Yes(SET)");
+	}
+
+	is_need_subvdd_disable = of_property_read_bool(dev->of_node,
+			"subvdd-disable");
+
+	if (is_need_subvdd_disable)
+		dev_info(dev, "!!! Need to disable sensor regulators during the shutdown\n");
+
+	return ((gpio_level > 0) ? (false):(true));
+}
+
 static int adsp_init_regulator(struct qcom_adsp *adsp)
 {
 	int len;
@@ -1171,6 +1446,13 @@ static int adsp_init_regulator(struct qcom_adsp *adsp)
 	char uv_ua[50];
 	u32 uv_ua_vals[2];
 	const char *reg_name;
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+	struct device_node *sub_sns_reg_np =
+		of_find_node_by_name(NULL, "adsp_subsensor_reg");
+	bool is_adsp_rproc =
+		(strcmp(adsp->info_name, "adsp") == 0 ? true : false);
+	int alloc_cnt = 0, ret;
+#endif
 
 	adsp->reg_cnt = of_property_count_strings(adsp->dev->of_node,
 						  "reg-names");
@@ -1178,10 +1460,22 @@ static int adsp_init_regulator(struct qcom_adsp *adsp)
 		dev_err(adsp->dev, "No regulators added!\n");
 		return 0;
 	}
-
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+	alloc_cnt = adsp->reg_cnt;
+	if (is_adsp_rproc && sub_sns_reg_np != NULL) {
+		is_need_subsensor = adsp_need_subsensor(adsp->dev);
+		alloc_cnt++;
+		dev_info(adsp->dev, "%s increase cnt for adsp:%d,%d\n",
+			__func__, adsp->reg_cnt, alloc_cnt);
+	}
+	adsp->regs = devm_kzalloc(adsp->dev,
+				  sizeof(struct reg_info) * alloc_cnt,
+				  GFP_KERNEL);
+#else
 	adsp->regs = devm_kzalloc(adsp->dev,
 				  sizeof(struct reg_info) * adsp->reg_cnt,
 				  GFP_KERNEL);
+#endif
 	if (!adsp->regs)
 		return -ENOMEM;
 
@@ -1191,6 +1485,21 @@ static int adsp_init_regulator(struct qcom_adsp *adsp)
 
 		adsp->regs[i].reg = devm_regulator_get(adsp->dev, reg_name);
 		if (IS_ERR(adsp->regs[i].reg)) {
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+			if (!strcmp(reg_name, PROX_VDD_NAME)) {
+				if (prox_vdd_retry_cnt > 20) {
+					dev_info(adsp->dev, "%s ignore %s %d\n",
+						__func__, reg_name,
+						adsp->reg_cnt--);
+					return 0;
+				} else {
+					prox_vdd_retry_cnt++;
+					pr_err("fail to get prox_vdd: cnt %d\n",
+						prox_vdd_retry_cnt);
+					return -EPROBE_DEFER;
+				}
+			}
+#endif
 			dev_err(adsp->dev, "failed to get %s reg\n", reg_name);
 			return PTR_ERR(adsp->regs[i].reg);
 		}
@@ -1213,9 +1522,105 @@ static int adsp_init_regulator(struct qcom_adsp *adsp)
 			adsp->regs[i].uV = uv_ua_vals[0];
 		if (uv_ua_vals[1] > 0)
 			adsp->regs[i].uA = uv_ua_vals[1];
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+		if (!strcmp(reg_name, SENSOR_SUPPLY_NAME)) {
+			dev_info(adsp->dev, "found %s, idx: %d\n", reg_name, i);
+			sensor_supply_reg_idx = i;
+		} else if (!strcmp(reg_name, PROX_VDD_NAME)) {
+			dev_info(adsp->dev, "found %s, idx: %d\n", reg_name, i);
+			prox_vdd_reg_idx = i;
+		}
+#endif
+	}
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+	if (is_adsp_rproc && sub_sns_reg_np != NULL) {
+		ret = adsp_init_subsensor_regulator(adsp->rproc, sub_sns_reg_np);
+		if (ret) {
+			return ret;
+		}
+	}
+#endif
+	return 0;
+}
+
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+int adsp_init_subsensor_regulator(struct rproc *rproc, struct device_node *sub_sns_reg_np)
+{
+	struct qcom_adsp *adsp;
+	const char *reg_name;
+	char uv_ua[50];
+	u32 uv_ua_vals[2];
+	int len, rc;
+
+	if (!rproc) {
+		pr_err("fail to get adsp_rproc, NULL\n");
+		return -1;
+	}
+
+	if (!sub_sns_reg_np) {
+		sub_sns_reg_np = of_find_node_by_name(NULL, "adsp_subsensor_reg");
+		if (sub_sns_reg_np == NULL) {
+			pr_info("no subsensor vdd\n");
+			return 0;
+		}
+	}
+
+	if (!set_subsensor_vdd_done) {
+		adsp = (struct qcom_adsp *)rproc->priv;
+		of_property_read_string(sub_sns_reg_np, "reg-names", &reg_name);
+		subsensor_supply_reg_idx = adsp->reg_cnt;
+		adsp->regs[subsensor_supply_reg_idx].reg =
+			devm_regulator_get_optional(adsp->dev, reg_name);
+		if (IS_ERR(adsp->regs[subsensor_supply_reg_idx].reg)) {
+			pr_err("failed to get subsensor:%s reg\n", reg_name);
+			subsensor_supply_reg_idx = -1;
+			subsensor_vdd_retry_cnt++;
+			if (subsensor_vdd_retry_cnt >= SUBSENSOR_VDD_MAX_RETRY) {
+				pr_err("fail to get subsensor_vdd: retry:%d\n",
+					subsensor_vdd_retry_cnt);
+				return 0;
+			} else {
+				if (is_need_subsensor) {
+					pr_err("not found, deferred probe,cnt:%d\n",
+						subsensor_vdd_retry_cnt);
+					return -EPROBE_DEFER;
+				} else {
+					pr_info("didn't defer in SMD\n");
+					return 0;
+				}
+			}
+		}
+
+		/* Read current(uA) and voltage(uV) value */
+		snprintf(uv_ua, sizeof(uv_ua), "%s-uV-uA", reg_name);
+		if (!of_find_property(sub_sns_reg_np, uv_ua, &len)) {
+			pr_err("%s, uv_ua fail.\n", __func__);
+			return 0;
+		}
+
+		rc = of_property_read_u32_array(sub_sns_reg_np, uv_ua,
+						uv_ua_vals,
+						ARRAY_SIZE(uv_ua_vals));
+		if (rc) {
+			pr_err("Failed subsensor uVuA value(rc:%d)\n", rc);
+			return rc;
+		}
+
+		adsp->reg_cnt++;
+		if (uv_ua_vals[0] > 0)
+			adsp->regs[subsensor_supply_reg_idx].uV = uv_ua_vals[0];
+		if (uv_ua_vals[1] > 0)
+			adsp->regs[subsensor_supply_reg_idx].uA = uv_ua_vals[1];
+		set_subsensor_vdd_done = true;
+		pr_info("found subsensor vdd, idx: %d, total:%d\n",
+			subsensor_supply_reg_idx, adsp->reg_cnt);
+	} else {
+		pr_info("subsensor vdd already set\n");
 	}
 	return 0;
 }
+EXPORT_SYMBOL_GPL(adsp_init_subsensor_regulator);
+#endif
 
 static int adsp_pds_attach(struct device *dev, struct device **devs,
 			   char **pd_names)
@@ -1526,6 +1931,14 @@ static int adsp_probe(struct platform_device *pdev)
 	if (ret)
 		goto remove_subdevs;
 
+	adsp->adsp_wq = alloc_workqueue("ssr_wq",
+		WQ_UNBOUND | WQ_HIGHPRI | WQ_CPU_INTENSIVE, 0);
+	BUG_ON(!adsp->adsp_wq);
+	INIT_WORK(&adsp->ssr_handler, adsp_ssr_handler_work);
+	ret = device_create_file(adsp->dev, &dev_attr_ssr);
+	if (ret)
+		goto remove_attr_txn_id;
+
 	snprintf(md_dev_name, ARRAY_SIZE(md_dev_name), "%s-md", pdev->dev.of_node->name);
 	adsp->minidump_dev = qcom_create_ramdump_device(md_dev_name, NULL);
 	if (!adsp->minidump_dev)
@@ -1556,6 +1969,9 @@ destroy_minidump_dev:
 	if (adsp->minidump_dev)
 		qcom_destroy_ramdump_device(adsp->minidump_dev);
 
+	device_remove_file(adsp->dev, &dev_attr_ssr);
+remove_attr_txn_id:
+	destroy_workqueue(adsp->adsp_wq);
 	device_remove_file(adsp->dev, &dev_attr_txn_id);
 remove_subdevs:
 	qcom_remove_sysmon_subdev(adsp->sysmon);
@@ -1572,6 +1988,10 @@ static void adsp_remove(struct platform_device *pdev)
 {
 	struct qcom_adsp *adsp = platform_get_drvdata(pdev);
 
+	flush_workqueue(adsp->adsp_wq);
+	destroy_workqueue(adsp->adsp_wq);
+
+	device_remove_file(adsp->dev, &dev_attr_ssr);
 	rproc_del(adsp->rproc);
 	qcom_q6v5_deinit(&adsp->q6v5);
 	if (adsp->minidump_dev)
@@ -1588,6 +2008,18 @@ static void adsp_remove(struct platform_device *pdev)
 	device_init_wakeup(adsp->dev, false);
 	rproc_free(adsp->rproc);
 }
+
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+static void adsp_shutdown(struct platform_device *pdev)
+{
+	struct qcom_adsp *adsp = platform_get_drvdata(pdev);
+
+	if (!strcmp(adsp->info_name, "adsp") && is_need_subvdd_disable) {
+		pr_info("%s - idx (main: %d, sub: %d)\n", __func__, sensor_supply_reg_idx, subsensor_supply_reg_idx);
+		adsp_stop(adsp->rproc);
+	}
+}
+#endif
 
 static const struct adsp_data adsp_resource_init = {
 		.crash_reason_smem = 423,
@@ -2585,6 +3017,9 @@ MODULE_DEVICE_TABLE(of, adsp_of_match);
 static struct platform_driver adsp_driver = {
 	.probe = adsp_probe,
 	.remove_new = adsp_remove,
+#if IS_ENABLED(CONFIG_SEC_SENSORS_SSC)
+	.shutdown = adsp_shutdown,
+#endif
 	.driver = {
 		.name = "qcom_q6v5_pas",
 		.of_match_table = adsp_of_match,

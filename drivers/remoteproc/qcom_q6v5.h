@@ -46,6 +46,8 @@ struct qcom_q6v5 {
 
 	bool running;
 
+	atomic_t ssr_in_prog;
+	spinlock_t silent_ssr_lock;
 	const char *load_state;
 	void (*handover)(struct qcom_q6v5 *q6v5);
 	unsigned long long seq;
