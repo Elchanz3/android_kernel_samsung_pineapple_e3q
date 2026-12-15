@@ -3,6 +3,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/init.h>
 #include <linux/io.h>
 #include <linux/err.h>

@@ -5,6 +5,7 @@
  */
 
 #include <linux/gpio.h>
+#include <linux/cpu.h>
 #include <linux/of_gpio.h>
 #include <linux/platform_device.h>
 #include <linux/slab.h>
