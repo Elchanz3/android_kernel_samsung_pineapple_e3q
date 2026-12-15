@@ -119,3 +119,4 @@ obj-$(CONFIG_QTI_DMOF_SCMI) += qti_dmof_scmi.o
 obj-$(CONFIG_QCOM_PMIC_ECID) += qcom-pmic-ecid.o
 obj-$(CONFIG_QCOM_CX_IPEAK) += cx_ipeak.o
 obj-$(CONFIG_QCOM_WEAR_CONFIG) += wear_config.o
+obj-$(CONFIG_GH_CPUSYS_VM_MEM_ACCESS) += gh_cpusys_vm_mem_access.o
