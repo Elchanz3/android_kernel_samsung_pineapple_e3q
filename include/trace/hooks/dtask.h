@@ -80,6 +80,19 @@ DECLARE_HOOK(android_vh_dpm_wait_finish,
 	TP_PROTO(struct device *dev),
 	TP_ARGS(dev));
 
+DECLARE_HOOK(android_vh_rpm_suspend_wait_start,
+	TP_PROTO(struct device *dev),
+	TP_ARGS(dev));
+DECLARE_HOOK(android_vh_rpm_suspend_wait_finish,
+	TP_PROTO(struct device *dev),
+	TP_ARGS(dev));
+DECLARE_HOOK(android_vh_rpm_resume_wait_start,
+	TP_PROTO(struct device *dev),
+	TP_ARGS(dev));
+DECLARE_HOOK(android_vh_rpm_resume_wait_finish,
+	TP_PROTO(struct device *dev),
+	TP_ARGS(dev));
+
 struct irq_desc;
 DECLARE_HOOK(android_vh_sync_irq_wait_start,
 	TP_PROTO(struct irq_desc *desc),
@@ -169,6 +182,9 @@ DECLARE_HOOK(android_vh_record_rwsem_lock_starttime,
 	TP_PROTO(struct rw_semaphore *sem, unsigned long settime_jiffies),
 	TP_ARGS(sem, settime_jiffies));
 DECLARE_HOOK(android_vh_record_pcpu_rwsem_starttime,
+	TP_PROTO(struct percpu_rw_semaphore *sem, unsigned long settime_jiffies),
+	TP_ARGS(sem, settime_jiffies));
+DECLARE_HOOK(android_vh_record_pcpu_rwsem_rdheld_starttime,
 	TP_PROTO(struct percpu_rw_semaphore *sem, unsigned long settime_jiffies),
 	TP_ARGS(sem, settime_jiffies));
 

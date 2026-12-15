@@ -68,6 +68,12 @@ struct pkvm_hyp_vm {
 	 */
 	struct pkvm_hyp_vcpu *primary_vcpu;
 
+	/*
+	 * Set once the guest relinquishes a page in the pvmfw range: pvmfw
+	 * is never copied into that range again.
+	 */
+	bool pvmfw_relinquished;
+
 	unsigned short refcount;
 
 	/*
@@ -137,6 +143,8 @@ struct pkvm_hyp_vcpu *pkvm_load_hyp_vcpu(pkvm_handle_t handle,
 					 unsigned int vcpu_idx);
 void pkvm_put_hyp_vcpu(struct pkvm_hyp_vcpu *hyp_vcpu);
 struct pkvm_hyp_vcpu *pkvm_get_loaded_hyp_vcpu(void);
+struct kvm *pkvm_vcpu_get_kvm(struct kvm_vcpu *vcpu);
+void pkvm_vcpu_put_kvm(struct kvm_vcpu *vcpu, struct kvm *kvm);
 
 struct pkvm_hyp_vm *pkvm_get_hyp_vm(pkvm_handle_t handle);
 void pkvm_put_hyp_vm(struct pkvm_hyp_vm *hyp_vm);
@@ -167,7 +175,7 @@ static inline bool pkvm_ipa_range_has_pvmfw(struct pkvm_hyp_vm *vm,
 	struct kvm_protected_vm *pkvm = &vm->kvm.arch.pkvm;
 	u64 pvmfw_load_end = pkvm->pvmfw_load_addr + pvmfw_size;
 
-	if (!pkvm_hyp_vm_has_pvmfw(vm))
+	if (!pkvm_hyp_vm_has_pvmfw(vm) || vm->pvmfw_relinquished)
 		return false;
 
 	return ipa_end > pkvm->pvmfw_load_addr && ipa_start < pvmfw_load_end;

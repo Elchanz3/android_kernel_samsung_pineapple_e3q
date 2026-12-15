@@ -912,7 +912,6 @@
   kobject_uevent_env
   kobj_sysfs_ops
   krealloc
-  kstrdup
   kstrndup
   kstrtobool_from_user
   kstrtoint
@@ -960,6 +959,7 @@
   l2tp_session_get_by_ifname
   l2tp_session_get_nth
   l2tp_session_inc_refcount
+  l2tp_session_put
   l2tp_session_register
   l2tp_session_set_header_len
   l2tp_sk_to_tunnel
@@ -971,6 +971,7 @@
   l2tp_tunnel_get_nth
   l2tp_tunnel_get_session
   l2tp_tunnel_inc_refcount
+  l2tp_tunnel_put
   l2tp_tunnel_register
   l2tp_xmit_skb
   __list_add_valid_or_report

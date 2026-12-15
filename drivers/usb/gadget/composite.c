@@ -1892,9 +1892,10 @@ composite_setup(struct usb_gadget *gadget, const struct usb_ctrlrequest *ctrl)
 				if (cdev->config)
 					config = cdev->config;
 				else
-					config = list_first_entry(
+					config = list_first_entry_or_null(
 							&cdev->configs,
-						struct usb_configuration, list);
+							struct usb_configuration,
+							list);
 				if (!config)
 					goto done;
 
@@ -2202,7 +2203,10 @@ unknown:
 				sizeof(url_descriptor->URL)
 				- WEBUSB_URL_DESCRIPTOR_HEADER_LENGTH + landing_page_offset);
 
-			if (w_length < WEBUSB_URL_DESCRIPTOR_HEADER_LENGTH + landing_page_length)
+			if (w_length < WEBUSB_URL_DESCRIPTOR_HEADER_LENGTH)
+				landing_page_length = landing_page_offset;
+			else if (w_length <
+				 WEBUSB_URL_DESCRIPTOR_HEADER_LENGTH + landing_page_length)
 				landing_page_length = w_length
 				- WEBUSB_URL_DESCRIPTOR_HEADER_LENGTH + landing_page_offset;
 
@@ -2333,12 +2337,6 @@ static void __composite_disconnect(struct usb_gadget *gadget)
 	struct usb_composite_dev	*cdev = get_gadget_data(gadget);
 	unsigned long			flags;
 
-	/*
-	 * Android: f_accessory can handle HID packets without being bound to a
-	 *  config so we unfortunately require this hook to clean it up.
-	 */
-	android_acc_disconnect();
-
 	android_set_disconnected(&cdev->android_opts);
 
 	/* REVISIT:  should we have config and device level
@@ -2356,6 +2354,11 @@ static void __composite_disconnect(struct usb_gadget *gadget)
 void composite_disconnect(struct usb_gadget *gadget)
 {
 	usb_gadget_vbus_draw(gadget, 0);
+	/*
+	 * Android: f_accessory can handle HID packets without being bound to a
+	 * config, so notify it directly on disconnect.
+	 */
+	android_acc_disconnect();
 	__composite_disconnect(gadget);
 }
 
@@ -2367,6 +2370,11 @@ void composite_reset(struct usb_gadget *gadget)
 	 * draw at max 100mA while in a connected, but unconfigured state.
 	 */
 	usb_gadget_vbus_draw(gadget, 100);
+	/*
+	 * Android: tear down unbound f_accessory HID devices on bus reset
+	 * without treating a transient reset as a physical cable disconnect.
+	 */
+	android_acc_reset();
 	__composite_disconnect(gadget);
 }
 
@@ -2791,7 +2799,7 @@ void usb_composite_setup_continue(struct usb_composite_dev *cdev)
 	spin_lock_irqsave(&cdev->lock, flags);
 
 	if (cdev->delayed_status == 0) {
-		WARN(cdev, "%s: Unexpected call\n", __func__);
+		DBG(cdev, "%s: Ignoring obsolete call\n", __func__);
 
 	} else if (--cdev->delayed_status == 0) {
 		DBG(cdev, "%s: Completing delayed status\n", __func__);
