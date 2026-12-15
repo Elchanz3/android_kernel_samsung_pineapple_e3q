@@ -445,23 +445,22 @@ static noinline int __qc_param_init_blkdev(struct builder *bd)
 	struct qc_param_drvdata *drvdata =
 			container_of(bd, struct qc_param_drvdata, bd);
 	struct device *dev = bd->dev;
-	fmode_t mode = FMODE_READ | FMODE_WRITE;
+	blk_mode_t mode = BLK_OPEN_READ | BLK_OPEN_WRITE;
 	struct block_device *bdev;
 	sector_t nr_sects;
 	int err;
 
-	bdev = blkdev_get_by_path(drvdata->bdev_path, mode, NULL);
+	bdev = blkdev_get_by_path(drvdata->bdev_path, mode, NULL, NULL);
 	if (IS_ERR(bdev)) {
 		dev_t devt;
 
-		devt = name_to_dev_t(drvdata->bdev_path);
-		if (devt == 0) {
-			dev_warn(dev, "'name_to_dev_t' failed!\n");
+		if (lookup_bdev(drvdata->bdev_path, &devt)) {
+			dev_warn(dev, "'lookup_bdev' failed!\n");
 			err = -EPROBE_DEFER;
 			goto err_blkdev;
 		}
 
-		bdev = blkdev_get_by_dev(devt, mode, NULL);
+		bdev = blkdev_get_by_dev(devt, mode, NULL, NULL);
 		if (IS_ERR(bdev)) {
 			dev_warn(dev, "'blkdev_get_by_dev' failed! (%ld)\n",
 					PTR_ERR(bdev));
@@ -474,7 +473,7 @@ static noinline int __qc_param_init_blkdev(struct builder *bd)
 	if (!nr_sects) {
 		dev_err(dev, "not enough space for %s\n",
 				drvdata->bdev_path);
-		blkdev_put(bdev, mode);
+		blkdev_put(bdev, NULL);
 		return -ENOSPC;
 	}
 
@@ -494,9 +493,7 @@ static noinline void __qc_param_exit_blkdev(struct builder *bd)
 {
 	struct qc_param_drvdata *drvdata =
 			container_of(bd, struct qc_param_drvdata, bd);
-	fmode_t mode = FMODE_READ | FMODE_WRITE;
-
-	blkdev_put(drvdata->bdev, mode);
+	blkdev_put(drvdata->bdev, NULL);
 }
 
 static int __qc_param_register_operations(struct builder *bd)

@@ -17,6 +17,7 @@
 
 #include "nu1668_charger.h"
 #include <linux/errno.h>
+#include <linux/samsung/of_gpio_compat.h>
 #include <linux/version.h>
 #include <linux/device.h>
 #include <linux/pm.h>
@@ -7377,9 +7378,7 @@ static enum alarmtimer_restart mfc_phm_alarm(
 	return ALARMTIMER_NORESTART;
 }
 
-static int nu1668_charger_probe(
-						struct i2c_client *client,
-						const struct i2c_device_id *id)
+static int nu1668_charger_probe(struct i2c_client *client)
 {
 	struct device_node *of_node = client->dev.of_node;
 	struct mfc_charger_data *charger;

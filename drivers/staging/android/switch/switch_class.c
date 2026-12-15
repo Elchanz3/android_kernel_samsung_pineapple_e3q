@@ -103,7 +103,7 @@ EXPORT_SYMBOL_GPL(switch_set_state);
 static int create_switch_class(void)
 {
 	if (!switch_class) {
-		switch_class = class_create(THIS_MODULE, "switch");
+		switch_class = class_create("switch");
 		if (IS_ERR(switch_class))
 			return PTR_ERR(switch_class);
 		atomic_set(&device_count, 0);

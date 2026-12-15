@@ -3145,6 +3145,10 @@ static int cs35l43_compr_open(struct snd_soc_component *component,
 	return -EINVAL;
 }
 
+static const struct snd_soc_dai_ops cs35l43_compress_ops = {
+	.compress_new = &snd_soc_new_compress,
+};
+
 static const struct snd_soc_dai_ops cs35l43_ops = {
 	.startup = cs35l43_pcm_startup,
 	.set_fmt = cs35l43_set_dai_fmt,
@@ -3185,7 +3189,7 @@ static struct snd_soc_dai_driver cs35l43_dai[] = {
 			.rates = SNDRV_PCM_RATE_KNOT,
 			.formats = CS35L43_RX_FORMATS,
 		},
-		.compress_new = &snd_soc_new_compress,
+		.ops = &cs35l43_compress_ops,
 	},
 	{
 		.name = "cs35l43-dsp-textlog",
@@ -3533,3 +3537,5 @@ EXPORT_SYMBOL(cs35l43_sys_resume_noirq);
 MODULE_DESCRIPTION("ASoC CS35L43 driver");
 MODULE_AUTHOR("David Rhodes, Cirrus Logic Inc, <david.rhodes@cirrus.com>");
 MODULE_LICENSE("GPL");
+
+MODULE_IMPORT_NS(FW_CS_DSP);

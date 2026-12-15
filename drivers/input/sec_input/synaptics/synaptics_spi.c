@@ -10,6 +10,7 @@
  */
 
 #include "synaptics_dev.h"
+#include <linux/pinctrl/consumer.h>
 #include "synaptics_reg.h"
 
 #define RD_CHUNK_SIZE_SPI (1024)

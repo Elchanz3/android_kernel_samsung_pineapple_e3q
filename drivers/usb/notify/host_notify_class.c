@@ -261,7 +261,7 @@ int host_state_notify(struct host_notify_dev *ndev, int state)
 EXPORT_SYMBOL_GPL(host_state_notify);
 
 static int
-host_notify_uevent(struct device *dev, struct kobj_uevent_env *env)
+host_notify_uevent(const struct device *dev, struct kobj_uevent_env *env)
 {
 	struct host_notify_dev *ndev = (struct host_notify_dev *)
 		dev_get_drvdata(dev);
@@ -320,7 +320,7 @@ static int create_notify_class(void)
 {
 	if (!host_notify.host_notify_class) {
 		host_notify.host_notify_class
-			= class_create(THIS_MODULE, "host_notify");
+			= class_create("host_notify");
 		if (IS_ERR(host_notify.host_notify_class))
 			return PTR_ERR(host_notify.host_notify_class);
 		atomic_set(&host_notify.device_count, 0);

@@ -662,7 +662,7 @@ static int __init sec_audio_sysfs_init(void)
 	if (audio_data == NULL)
 		return -ENOMEM;
 
-	audio_data->audio_class = class_create(THIS_MODULE, "audio");
+	audio_data->audio_class = class_create("audio");
 	if (IS_ERR(audio_data->audio_class)) {
 		pr_err("%s: Failed to create audio class\n", __func__);
 		ret = PTR_ERR(audio_data->audio_class);

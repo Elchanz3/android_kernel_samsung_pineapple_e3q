@@ -17,6 +17,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/module.h>
 #include <linux/fs.h>
 #include <linux/slab.h>
@@ -238,7 +239,7 @@ static star_dev_t star_dev = {
 	.reset = k250a_reset
 };
 
-static int k250a_probe(struct i2c_client *client, const struct i2c_device_id *id)
+static int k250a_probe(struct i2c_client *client)
 {
 	struct device_node *np = client->dev.of_node;
 

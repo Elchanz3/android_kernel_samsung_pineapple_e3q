@@ -1236,8 +1236,7 @@ void max77705_register_pdmsg_func(struct max77705_dev *max77705,
 }
 EXPORT_SYMBOL_GPL(max77705_register_pdmsg_func);
 
-static int max77705_i2c_probe(struct i2c_client *i2c,
-				const struct i2c_device_id *dev_id)
+static int max77705_i2c_probe(struct i2c_client *i2c)
 {
 	struct max77705_dev *max77705;
 	struct max77705_platform_data *pdata = i2c->dev.platform_data;

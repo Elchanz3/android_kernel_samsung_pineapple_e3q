@@ -8,6 +8,7 @@
  */
 
 #include <linux/module.h>
+#include <linux/samsung/of_gpio_compat.h>
 #include <linux/fs.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>

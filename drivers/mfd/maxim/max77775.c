@@ -1439,8 +1439,7 @@ err1:
 
 static DECLARE_DELAYED_WORK(firmware_load_work, max77775_firmware_load_timeout);
 
-static int max77775_i2c_probe(struct i2c_client *i2c,
-				const struct i2c_device_id *dev_id)
+static int max77775_i2c_probe(struct i2c_client *i2c)
 {
 	struct max77775_dev *max77775;
 	struct max77775_platform_data *pdata = i2c->dev.platform_data;

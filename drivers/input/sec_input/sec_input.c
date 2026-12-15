@@ -8,6 +8,8 @@
  */
 
 #include "sec_input.h"
+#include <linux/samsung/of_gpio_compat.h>
+#include <linux/pinctrl/consumer.h>
 
 static char *lcd_id;
 module_param(lcd_id, charp, 0444);

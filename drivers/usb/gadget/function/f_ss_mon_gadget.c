@@ -996,9 +996,7 @@ err_misc_deregister:
 static void ss_monitor_free(struct usb_function *f)
 {
 	struct f_ss_monitor	*ss_monitor = func_to_ss_monitor(f);
-	struct ss_monitor_instance *opts = container_of(f->fi, struct ss_monitor_instance, func_inst);
 
-	opts->func_inst.f = NULL;
 	g_ss_monitor->ss_monitor = NULL;
 	kfree(ss_monitor);
 }
@@ -1023,7 +1021,6 @@ static struct usb_function *ss_mon_alloc(struct usb_function_instance *fi)
 	ss_monitor->function.suspend = ss_monitor_suspend;
 	ss_monitor->function.resume  = ss_monitor_resume;
 	fi_ss_monitor->ss_monitor = ss_monitor;
-	fi->f = &ss_monitor->function;
 	ss_monitor->func_inst = fi_ss_monitor;
 	g_ss_monitor->ss_monitor = ss_monitor;
 

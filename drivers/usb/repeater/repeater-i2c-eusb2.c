@@ -436,7 +436,7 @@ static void eusb2_repeater_i2c_remove(struct i2c_client *client)
 }
 
 static struct i2c_driver eusb2_i2c_repeater_driver = {
-	.probe_new	= eusb2_repeater_i2c_probe,
+	.probe = eusb2_repeater_i2c_probe,
 	.remove		= eusb2_repeater_i2c_remove,
 	.driver = {
 		.name	= "eusb2-repeater",

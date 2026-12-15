@@ -490,7 +490,7 @@ int mxim_debug_init(void)
 
 	mutex_init(&pdev->lock);
 
-	pdev->class = class_create(THIS_MODULE, "mxim");
+	pdev->class = class_create("mxim");
 	if (pdev->class) {
 		pdev->dev = device_create(pdev->class, NULL, 1, NULL, "debug0");
 		if (!IS_ERR(pdev->dev)) {

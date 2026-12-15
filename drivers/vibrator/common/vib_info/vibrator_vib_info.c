@@ -308,7 +308,7 @@ static int vib_info_probe(struct platform_device *pdev)
 	platform_set_drvdata(pdev, ddata);
 	dev_set_drvdata(dev, ddata);
 
-	ddata->vib_info_class = class_create(THIS_MODULE, "vib_info_class");
+	ddata->vib_info_class = class_create("vib_info_class");
 	if (IS_ERR(ddata->vib_info_class)) {
 		ret = PTR_ERR(ddata->vib_info_class);
 		goto err1;

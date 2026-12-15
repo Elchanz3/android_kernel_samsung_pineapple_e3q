@@ -10,6 +10,7 @@
  */
 
 #include "stm_dev.h"
+#include <linux/pinctrl/consumer.h>
 #include "stm_reg.h"
 
 struct stm_ts_data *g_ts;

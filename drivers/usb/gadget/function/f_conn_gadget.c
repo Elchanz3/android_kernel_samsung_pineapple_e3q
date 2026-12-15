@@ -39,6 +39,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/usb/android_configfs_uevent.h>
 #include <linux/module.h>
 #include <linux/init.h>
 #include <linux/poll.h>
@@ -1259,7 +1260,6 @@ static struct device_attribute *conn_gadget_function_attributes[] = {
 	NULL
 };
 
-extern struct device *create_function_device(char *name);
 
 static int conn_gadget_setup(struct conn_gadget_instance *fi_conn_gadget)
 {
@@ -1315,7 +1315,7 @@ static int conn_gadget_setup(struct conn_gadget_instance *fi_conn_gadget)
 		goto err_;
 	}
 
-	android_dev = create_function_device("f_conn_gadget");
+	android_dev = android_create_function_device("f_conn_gadget", NULL, NULL);
 	if (IS_ERR(android_dev))
 		return PTR_ERR(android_dev);
 
@@ -1325,7 +1325,7 @@ static int conn_gadget_setup(struct conn_gadget_instance *fi_conn_gadget)
 		while ((attr = *attrs++) && !err)
 			err = device_create_file(android_dev, attr);
 		if (err) {
-			device_destroy(android_dev->class, android_dev->devt);
+			android_remove_function_device(android_dev);
 			goto err_;
 		}
 	}

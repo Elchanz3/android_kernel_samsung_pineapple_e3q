@@ -940,7 +940,7 @@ int sec_vib_inputff_sysfs_init(struct sec_vib_inputff_drvdata *ddata)
 	ddata->cal_workqueue = alloc_ordered_workqueue("calibration_workqueue", WQ_HIGHPRI);
 	INIT_WORK(&ddata->cal_work, sec_vib_inputff_start_cal_work);
 
-	ddata->sec_vib_inputff_class = class_create(THIS_MODULE, "sec_vib_inputff");
+	ddata->sec_vib_inputff_class = class_create("sec_vib_inputff");
 	if (IS_ERR(ddata->sec_vib_inputff_class)) {
 		ret = PTR_ERR(ddata->sec_vib_inputff_class);
 		goto err1;

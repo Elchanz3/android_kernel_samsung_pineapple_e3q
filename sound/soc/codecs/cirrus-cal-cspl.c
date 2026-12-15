@@ -940,3 +940,5 @@ struct cirrus_cal_ops cirrus_cspl_cal_ops = {
 	.read_temp = cirrus_cal_cspl_read_temp,
 	.set_temp = cirrus_cal_cspl_set_surface_temp,
 };
+
+MODULE_IMPORT_NS(FW_CS_DSP);

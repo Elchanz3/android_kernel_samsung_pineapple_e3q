@@ -9,6 +9,7 @@
  */
 
 #include "sec_trusted_touch.h"
+#include <linux/samsung/of_gpio_compat.h>
 
 static int sec_trusted_touch_get_pvm_driver_state(struct trusted_touch_vm_info *vm_info)
 {

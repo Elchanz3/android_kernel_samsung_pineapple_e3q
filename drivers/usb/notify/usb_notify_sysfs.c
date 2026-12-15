@@ -1390,7 +1390,7 @@ static int create_usb_notify_class(void)
 {
 	if (!usb_notify_data.usb_notify_class) {
 		usb_notify_data.usb_notify_class
-			= class_create(THIS_MODULE, "usb_notify");
+			= class_create("usb_notify");
 		if (IS_ERR(usb_notify_data.usb_notify_class))
 			return PTR_ERR(usb_notify_data.usb_notify_class);
 		atomic_set(&usb_notify_data.device_count, 0);

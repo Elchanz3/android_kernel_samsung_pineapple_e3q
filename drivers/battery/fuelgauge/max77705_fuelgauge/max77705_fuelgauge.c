@@ -13,6 +13,7 @@
 /* #define BATTERY_LOG_MESSAGE */
 
 #include <linux/mfd/max77705-private.h>
+#include <linux/samsung/of_gpio_compat.h>
 #include <linux/of_gpio.h>
 #include <linux/debugfs.h>
 #include <linux/seq_file.h>

@@ -8028,8 +8028,7 @@ static int pca9481_create_debugfs_entries(struct pca9481_charger *chip)
 	return rc;
 }
 
-static int pca9481_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int pca9481_probe(struct i2c_client *client)
 {
 	struct power_supply_config mains_cfg = {};
 	struct pca9481_platform_data *pdata;

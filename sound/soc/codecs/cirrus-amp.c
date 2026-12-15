@@ -224,7 +224,7 @@ static int cirrus_amp_probe(struct platform_device *pdev)
 	bool v_val_separate[CIRRUS_MAX_AMPS];
 	int ret = 0, num = 0, num_amps, i, j;
 
-	cirrus_amp_class = class_create(THIS_MODULE, "cirrus");
+	cirrus_amp_class = class_create("cirrus");
 	if (IS_ERR(cirrus_amp_class)) {
 		ret = PTR_ERR(cirrus_amp_class);
 		pr_err("%s: Unable to register cirrus_amp class (%d)",
