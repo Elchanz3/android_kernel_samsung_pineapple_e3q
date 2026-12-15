@@ -71,4 +71,13 @@ static inline int rproc_set_state(struct rproc *rproc, bool state)
 int adsp_init_subsensor_regulator(struct rproc *rproc, struct device_node *sub_sns_reg_np);
 #endif
 
+#if IS_ENABLED(CONFIG_QCOM_Q6V5_PAS)
+int qcom_rproc_set_dtb_firmware(struct rproc *rproc, const char *dtb_fw_name);
+#else
+static inline int qcom_rproc_set_dtb_firmware(struct rproc *rproc, const char *dtb_fw_name)
+{
+	return -EINVAL;
+}
+#endif
+
 #endif

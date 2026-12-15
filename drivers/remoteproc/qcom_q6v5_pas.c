@@ -1439,6 +1439,54 @@ static bool adsp_need_subsensor(struct device *dev)
 	return ((gpio_level > 0) ? (false):(true));
 }
 
+/*
+ * Used by the audio techpack (adsp-loader) to pick the ADSP DTB firmware
+ * that matches the board. Same behaviour as the 6.1 qcom driver.
+ */
+int qcom_rproc_set_dtb_firmware(struct rproc *rproc, const char *dtb_fw_name)
+{
+	struct qcom_adsp *adsp;
+	struct device *dev;
+	int ret, len;
+	char *p;
+
+	if (!rproc || !dtb_fw_name)
+		return -EINVAL;
+
+	dev = rproc->dev.parent;
+	adsp = (struct qcom_adsp *)rproc->priv;
+	ret = mutex_lock_interruptible(&rproc->lock);
+	if (ret) {
+		dev_err(dev, "can't lock rproc %s: %d\n", rproc->name, ret);
+		return -EINVAL;
+	}
+
+	if (rproc->state != RPROC_OFFLINE) {
+		dev_err(dev, "can't change firmware while running\n");
+		ret = -EBUSY;
+		goto out;
+	}
+
+	len = strcspn(dtb_fw_name, "\n");
+	if (!len) {
+		dev_err(dev, "can't provide empty string for DTB firmware name\n");
+		ret = -EINVAL;
+		goto out;
+	}
+
+	p = kstrndup(dtb_fw_name, len, GFP_KERNEL);
+	if (!p) {
+		ret = -ENOMEM;
+		goto out;
+	}
+	adsp->dtb_firmware_name = p;
+
+out:
+	mutex_unlock(&rproc->lock);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(qcom_rproc_set_dtb_firmware);
+
 static int adsp_init_regulator(struct qcom_adsp *adsp)
 {
 	int len;
