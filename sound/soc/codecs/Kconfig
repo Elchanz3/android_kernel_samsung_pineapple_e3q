@@ -690,6 +690,7 @@ config SND_SOC_CHV3_CODEC
 	  8 channel S32_LE audio.
 config SND_SOC_CIRRUS_AMP
 	tristate "Cirrus Logic Amp Feature drivers"
+	help
 	  Enable support for Cirrus Logic smart speaker amplifier factory
 	  driver. Supports various smart amp functions, such as firmware
 	  calibration, data logging, etc. Compatible with CS35L40 and CS35L46
