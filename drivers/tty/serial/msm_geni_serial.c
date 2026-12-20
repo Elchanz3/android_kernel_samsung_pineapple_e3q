@@ -734,7 +734,9 @@ int msm_geni_serial_resources_off(struct msm_geni_serial_port *port)
 		return ret;
 	}
 
-	if (port->port_state == UART_PORT_CLOSED_SHUTDOWN) {
+	/* the shutdown state is optional in the DT, as android14-6.1 checks */
+	if (!IS_ERR_OR_NULL(rsc->geni_gpio_shutdown) &&
+	    port->port_state == UART_PORT_CLOSED_SHUTDOWN) {
 		ret = pinctrl_select_state(rsc->geni_pinctrl, rsc->geni_gpio_shutdown);
 		if (ret)
 			UART_LOG_DBG(port->ipc_log_misc, port->uport.dev,
