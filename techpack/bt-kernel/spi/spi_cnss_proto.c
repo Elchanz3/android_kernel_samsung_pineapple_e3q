@@ -2258,7 +2258,7 @@ static int spi_cnss_create_chrdev(struct spi_cnss_priv *spi_drv)
 		return ret;
 	}
 	spi_cnss_cdev_major = MAJOR(spi_drv->chrdev.spidev);
-	spi_drv->chrdev.spi_cnss_class = class_create(THIS_MODULE,"spicnssdev");
+	spi_drv->chrdev.spi_cnss_class = class_create("spicnssdev");
 	if (IS_ERR(spi_drv->chrdev.spi_cnss_class)) {
 		//printk("%ld",PTR_ERR(spi_drv->chrdev.spi_cnss_class));
 		SPI_CNSS_ERR(spi_drv, "%s err: %ld\n", __func__, PTR_ERR(spi_drv->chrdev.spi_cnss_class));

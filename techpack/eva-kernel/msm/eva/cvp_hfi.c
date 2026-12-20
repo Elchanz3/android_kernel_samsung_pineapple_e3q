@@ -6,6 +6,7 @@
 
 #include <asm/memory.h>
 #include <linux/coresight-stm.h>
+#include <linux/interconnect.h>
 #include <linux/delay.h>
 #include <linux/devfreq.h>
 #include <linux/hash.h>
@@ -1826,7 +1827,7 @@ static int __get_qdss_iommu_virtual_addr(struct iris_hfi_device *dev,
 			rc = iommu_map(domain, iova,
 					qdss_addr_tbl[i].start,
 					qdss_addr_tbl[i].size,
-					IOMMU_READ | IOMMU_WRITE);
+					IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 
 			if (rc) {
 				dprintk(CVP_ERR,
@@ -2215,7 +2216,7 @@ static int __hwfence_regs_map(struct iris_hfi_device *device)
 			device->res->reg_mappings.ipclite_iova,
 			device->res->reg_mappings.ipclite_phyaddr,
 			device->res->reg_mappings.ipclite_size,
-			IOMMU_READ | IOMMU_WRITE);
+			IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 		if (rc) {
 			dprintk(CVP_ERR, "map ipclite fail %d %#x %#x %#x\n",
 				rc, device->res->reg_mappings.ipclite_iova,
@@ -2229,7 +2230,7 @@ static int __hwfence_regs_map(struct iris_hfi_device *device)
 			device->res->reg_mappings.hwmutex_iova,
 			device->res->reg_mappings.hwmutex_phyaddr,
 			device->res->reg_mappings.hwmutex_size,
-			IOMMU_MMIO | IOMMU_READ | IOMMU_WRITE);
+			IOMMU_MMIO | IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 		if (rc) {
 			dprintk(CVP_ERR, "map hwmutex fail %d %#x %#x %#x\n",
 				rc, device->res->reg_mappings.hwmutex_iova,
@@ -2243,7 +2244,7 @@ static int __hwfence_regs_map(struct iris_hfi_device *device)
 			device->res->reg_mappings.aon_iova,
 			device->res->reg_mappings.aon_phyaddr,
 			device->res->reg_mappings.aon_size,
-			IOMMU_MMIO | IOMMU_READ | IOMMU_WRITE);
+			IOMMU_MMIO | IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 		if (rc) {
 			dprintk(CVP_ERR, "map aon fail %d %#x %#x %#x\n",
 				rc, device->res->reg_mappings.aon_iova,
@@ -2257,7 +2258,7 @@ static int __hwfence_regs_map(struct iris_hfi_device *device)
 			device->res->reg_mappings.timer_iova,
 			device->res->reg_mappings.timer_phyaddr,
 			device->res->reg_mappings.timer_size,
-			IOMMU_MMIO | IOMMU_READ | IOMMU_WRITE);
+			IOMMU_MMIO | IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 		if (rc) {
 			dprintk(CVP_ERR, "map timer fail %d %#x %#x %#x\n",
 				rc, device->res->reg_mappings.timer_iova,

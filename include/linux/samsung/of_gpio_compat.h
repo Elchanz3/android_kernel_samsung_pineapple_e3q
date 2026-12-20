@@ -51,4 +51,14 @@ static inline int of_get_gpio_flags(const struct device_node *np, int index,
 	return of_get_named_gpio_flags(np, "gpios", index, flags);
 }
 
+static inline int of_gpio_count(const struct device_node *np)
+{
+	return of_gpio_named_count(np, "gpios");
+}
+
+static inline int of_get_gpio(const struct device_node *np, int index)
+{
+	return of_get_named_gpio(np, "gpios", index);
+}
+
 #endif /* __SAMSUNG_OF_GPIO_COMPAT_H */

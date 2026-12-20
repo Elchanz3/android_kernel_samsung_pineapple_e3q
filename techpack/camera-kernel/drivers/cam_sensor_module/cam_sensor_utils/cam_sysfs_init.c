@@ -2616,7 +2616,7 @@ int cam_sysfs_init_module(void)
 	svc_cheating_prevent_device_file_create();
 
 	if (camera_class == NULL) {
-		camera_class = class_create(THIS_MODULE, "camera");
+		camera_class = class_create("camera");
 		if (IS_ERR(camera_class))
 			CAM_ERR(CAM_SENSOR_UTIL, "failed to create device cam_dev_rear!");
 	}

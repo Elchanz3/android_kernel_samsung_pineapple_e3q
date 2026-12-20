@@ -4642,9 +4642,9 @@ int __mockable ss_create_sysfs(struct samsung_display_driver_data *vdd)
 
 	/* Creat mottoN folder and sysfs under mottoN */
 	if (vdd->ndx == PRIMARY_DISPLAY_NDX)
-		motto_class = class_create(THIS_MODULE, "motto");
+		motto_class = class_create("motto");
 	else
-		motto_class = class_create(THIS_MODULE, "motto1");
+		motto_class = class_create("motto1");
 	if (IS_ERR_OR_NULL(motto_class)) {
 		LCD_INFO(vdd, "failed to create %s motto class\n", dirname);
 	}

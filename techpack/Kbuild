@@ -8,6 +8,11 @@
 # here leaks into the rest of the kernel. Per-techpack variables (the *_ROOT
 # paths, MODNAME, ...) are set at the top of each techpack's own Kbuild.
 
+# The Android 14 techpacks use [1]/[0] trailing arrays as flexible arrays.
+# 6.6 builds with -fstrict-flex-arrays=3, which makes -Warray-bounds fire and
+# makes FORTIFY_SOURCE treat those copies as overflows. Use the old semantics.
+subdir-ccflags-y += $(call cc-option,-fstrict-flex-arrays=1)
+
 unquote = $(patsubst "%",%,$(1))
 
 export KERNEL_SRC	:= $(abs_srctree)

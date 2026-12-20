@@ -3064,7 +3064,7 @@ static int __init btpower_init(void)
 		goto chrdev_err;
 	}
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 4, 0)
-	bt_class = class_create(THIS_MODULE,"bt-dev");
+	bt_class = class_create("bt-dev");
 #else
         bt_class = class_create("bt-dev");
 #endif

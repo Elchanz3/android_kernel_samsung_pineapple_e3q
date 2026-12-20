@@ -552,7 +552,7 @@ static int msm_vidc_iommu_map(struct msm_vidc_core *core, struct msm_vidc_mem *m
 	}
 
 	rc = iommu_map(cb->domain, mem->device_addr, mem->phys_addr,
-		mem->size, IOMMU_READ | IOMMU_WRITE | IOMMU_MMIO);
+		mem->size, IOMMU_READ | IOMMU_WRITE | IOMMU_MMIO, GFP_KERNEL);
 	if (rc) {
 		d_vpr_e("iommu_map failed for device_addr 0x%x, size %d, rc:%d\n",
 			mem->device_addr, mem->size, rc);

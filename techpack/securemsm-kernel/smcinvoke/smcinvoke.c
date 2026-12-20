@@ -3180,7 +3180,7 @@ static int smcinvoke_probe(struct platform_device *pdev)
 #if  (KERNEL_VERSION(6, 3, 0) <= LINUX_VERSION_CODE)
 	driver_class = class_create(SMCINVOKE_DEV);
 #else
-	driver_class = class_create(THIS_MODULE, SMCINVOKE_DEV);
+	driver_class = class_create(SMCINVOKE_DEV);
 #endif
 	if (IS_ERR(driver_class)) {
 		rc = -ENOMEM;

@@ -1820,7 +1820,7 @@ struct mdnie_lite_tun_type *init_dsi_tcon_mdnie_class(struct samsung_display_dri
 	}
 
 	if (!mdnie_class) {
-		mdnie_class = class_create(THIS_MODULE, "mdnie");
+		mdnie_class = class_create("mdnie");
 		if (IS_ERR(mdnie_class)) {
 			DPRINT(vdd, "[mDNIe] Failed to create class(mdnie)!\n");
 			return NULL;

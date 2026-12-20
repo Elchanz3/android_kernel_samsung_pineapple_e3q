@@ -5,6 +5,7 @@
  */
 
 #include <linux/interrupt.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/delay.h>
 #include <linux/kernel.h>
 #include <linux/kthread.h>

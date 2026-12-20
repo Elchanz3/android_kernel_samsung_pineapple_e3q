@@ -5,6 +5,7 @@
  */
 
 #include <linux/clk.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/pm_runtime.h>
 #include "dp_power.h"
 #include "dp_catalog.h"

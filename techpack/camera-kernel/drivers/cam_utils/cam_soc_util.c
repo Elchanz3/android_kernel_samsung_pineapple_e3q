@@ -5,6 +5,8 @@
  */
 
 #include <linux/of.h>
+#include <linux/pinctrl/consumer.h>
+#include <linux/samsung/of_gpio_compat.h>
 #include <linux/clk.h>
 #include <linux/slab.h>
 #include <linux/gpio.h>
