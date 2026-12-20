@@ -712,6 +712,37 @@ static void wm_adsp_control_remove(struct cs_dsp_coeff_ctl *cs_ctl)
 	kfree(ctl);
 }
 
+/*
+ * Since 6.6 snd_soc_card_get_kcontrol() takes controls_rwsem for reading. The
+ * Samsung cirrus_amp calibration calls wm_adsp_write_ctl() from a DAPM event that
+ * runs inside snd_ctl_elem_write(), which already holds it for writing, and the
+ * card deadlocks (audio HAL and boot hang). The value change notification is
+ * best effort, so skip it when the lock is busy.
+ */
+static int wm_adsp_notify_control_trylock(struct snd_soc_component *component,
+					  const char * const ctl)
+{
+	struct snd_card *card = component->card->snd_card;
+	char name[SNDRV_CTL_ELEM_ID_NAME_MAXLEN];
+	struct snd_kcontrol *kctl;
+
+	if (component->name_prefix)
+		snprintf(name, ARRAY_SIZE(name), "%s %s", component->name_prefix, ctl);
+	else
+		snprintf(name, ARRAY_SIZE(name), "%s", ctl);
+
+	if (!down_read_trylock(&card->controls_rwsem))
+		return 0;
+
+	kctl = snd_soc_card_get_kcontrol_locked(component->card, name);
+	if (kctl)
+		snd_ctl_notify(card, SNDRV_CTL_EVENT_MASK_VALUE, &kctl->id);
+
+	up_read(&card->controls_rwsem);
+
+	return 0;
+}
+
 int wm_adsp_write_ctl(struct wm_adsp *dsp, const char *name, int type,
 		      unsigned int alg, void *buf, size_t len)
 {
@@ -735,7 +766,7 @@ int wm_adsp_write_ctl(struct wm_adsp *dsp, const char *name, int type,
 
 	ctl = cs_ctl->priv;
 
-	return snd_soc_component_notify_control(dsp->component, ctl->name);
+	return wm_adsp_notify_control_trylock(dsp->component, ctl->name);
 }
 EXPORT_SYMBOL_GPL(wm_adsp_write_ctl);
 
