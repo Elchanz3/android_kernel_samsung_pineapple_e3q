@@ -53,9 +53,9 @@ void secdp_bigdata_connection(void);
 void secdp_bigdata_disconnection(void);
 void secdp_bigdata_init(struct class *dp_class);
 
-ssize_t _secdp_bigdata_show(struct class *class,
-					struct class_attribute *attr, char *buf);
-ssize_t _secdp_bigdata_store(struct class *dev,
-					struct class_attribute *attr, const char *buf, size_t size);
+ssize_t _secdp_bigdata_show(const struct class *class,
+					const struct class_attribute *attr, char *buf);
+ssize_t _secdp_bigdata_store(const struct class *dev,
+					const struct class_attribute *attr, const char *buf, size_t size);
 
 #endif /* DISPLAYPORT_BIGDATA_H */

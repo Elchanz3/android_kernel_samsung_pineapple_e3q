@@ -57,8 +57,8 @@ static void secdp_bigdata_save_item_hex(enum DP_BD_ITEM_LIST item, int val);
 static void secdp_bigdata_save_item_char(enum DP_BD_ITEM_LIST item, char val);
 static void secdp_bigdata_save_item_str(enum DP_BD_ITEM_LIST item, char *val);
 
-ssize_t _secdp_bigdata_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+ssize_t _secdp_bigdata_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	if (dp_status == STATUS_NO_CONNECTION)
 		return 0;
@@ -66,8 +66,8 @@ ssize_t _secdp_bigdata_show(struct class *class,
 	return scnprintf(buf, ERR_DATA_BUF_SIZE, "%s", err_data_buf);
 }
 
-ssize_t _secdp_bigdata_store(struct class *dev,
-				struct class_attribute *attr, const char *buf, size_t size)
+ssize_t _secdp_bigdata_store(const struct class *dev,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	if ((buf[0] | 0x20) == 'c')
 		dp_status = STATUS_NO_CONNECTION;
