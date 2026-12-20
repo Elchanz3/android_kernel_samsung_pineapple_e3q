@@ -11384,6 +11384,7 @@
 			#size-cells = <0x02>;
 			compatible = "qcom,cpucp";
 			reg = <0x17400000 0x10 0x17d90000 0x2000>;
+			reg-names = "tx\0rx";
 			#mbox-cells = <0x01>;
 			interrupts = <0x00 0x3e 0x04>;
 			phandle = <0xcf>;
