@@ -39,5 +39,6 @@
 #define VIDEO_CC_MVS1C_CLK_ARES					5
 #define VCODEC_VIDEO_CC_MVS1C_BCR				6
 #define VIDEO_CC_XO_CLK_ARES					7
+#define VIDEO_CC_MVS0_CLK_ARES					8
 
 #endif
