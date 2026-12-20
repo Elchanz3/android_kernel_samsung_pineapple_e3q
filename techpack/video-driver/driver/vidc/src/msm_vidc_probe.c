@@ -520,7 +520,7 @@ static int msm_vidc_setup_context_bank(struct msm_vidc_core *core,
 		dev->dma_parms =
 			devm_kzalloc(dev, sizeof(*dev->dma_parms), GFP_KERNEL);
 	dma_set_max_seg_size(dev, (unsigned int)DMA_BIT_MASK(32));
-	dma_set_seg_boundary(dev, (unsigned long)DMA_BIT_MASK(64));
+	dma_set_seg_boundary(dev, ULONG_MAX);
 
 	iommu_set_fault_handler(cb->domain,
 		msm_vidc_smmu_fault_handler, (void *)core);

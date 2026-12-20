@@ -9453,7 +9453,7 @@ static int qseecom_init_dev(struct platform_device *pdev)
 			goto exit_del_cdev;
 		}
 	}
-	dma_set_max_seg_size(qseecom.dev, DMA_BIT_MASK(32));
+	dma_set_max_seg_size(qseecom.dev, UINT_MAX);
 	rc = of_reserved_mem_device_init_by_idx(&pdev->dev,
 					(&pdev->dev)->of_node, 0);
 	if (rc) {

@@ -1015,7 +1015,7 @@ static int msm_cvp_setup_context_bank(struct msm_cvp_platform_resources *res,
 		struct context_bank_info *cb, struct device *dev)
 {
 	int rc = 0;
-	struct bus_type *bus;
+	const struct bus_type *bus;
 
 	if (!dev || !cb || !res) {
 		dprintk(CVP_ERR,
@@ -1039,7 +1039,7 @@ static int msm_cvp_setup_context_bank(struct msm_cvp_platform_resources *res,
 	if (!dev->dma_parms)
 		dev->dma_parms =
 			devm_kzalloc(dev, sizeof(*dev->dma_parms), GFP_KERNEL);
-	dma_set_max_seg_size(dev, DMA_BIT_MASK(32));
+	dma_set_max_seg_size(dev, UINT_MAX);
 	dma_set_seg_boundary(dev, DMA_BIT_MASK(64));
 
 	dprintk(CVP_CORE, "Attached %s and created mapping\n", dev_name(dev));

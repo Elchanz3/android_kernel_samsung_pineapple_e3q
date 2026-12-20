@@ -792,7 +792,7 @@ int dp_connector_install_properties(void *display, struct drm_connector *conn)
 	 */
 	if (!base_conn->colorspace_property) {
 		/* This is the base connector. create the drm property */
-		rc = drm_mode_create_dp_colorspace_property(base_conn);
+		rc = drm_mode_create_dp_colorspace_property(base_conn, 0);
 		if (rc)
 			return rc;
 	} else {

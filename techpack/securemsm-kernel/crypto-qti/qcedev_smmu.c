@@ -29,8 +29,8 @@ static int qcedev_setup_context_bank(struct context_bank_info *cb,
 		if (!dev->dma_parms)
 			return -ENOMEM;
 	}
-	dma_set_max_seg_size(dev, DMA_BIT_MASK(32));
-	dma_set_seg_boundary(dev, (unsigned long)DMA_BIT_MASK(64));
+	dma_set_max_seg_size(dev, UINT_MAX);
+	dma_set_seg_boundary(dev, ULONG_MAX);
 
 	return 0;
 }

@@ -5109,7 +5109,7 @@ static int _register_device(struct kgsl_device *device)
 	device->dev->dma_mask = &dma_mask;
 	device->dev->dma_parms = &dma_parms;
 
-	dma_set_max_seg_size(device->dev, DMA_BIT_MASK(32));
+	dma_set_max_seg_size(device->dev, UINT_MAX);
 
 	set_dma_ops(device->dev, NULL);
 

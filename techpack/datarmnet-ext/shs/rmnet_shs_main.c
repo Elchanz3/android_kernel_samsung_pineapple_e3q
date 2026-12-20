@@ -14,6 +14,7 @@
 
 #include <net/sock.h>
 #include <linux/netlink.h>
+#include <net/netdev_rx_queue.h>
 #include <linux/ip.h>
 #include <linux/cpu.h>
 #include <linux/oom.h>

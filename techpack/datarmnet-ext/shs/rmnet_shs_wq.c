@@ -16,6 +16,7 @@
 #include "rmnet_shs_wq_genl.h"
 #include "rmnet_shs_wq_mem.h"
 #include <linux/workqueue.h>
+#include <net/netdev_rx_queue.h>
 #include <linux/list_sort.h>
 #include <net/sock.h>
 #include <linux/skbuff.h>

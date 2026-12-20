@@ -211,10 +211,10 @@ ssize_t kgsl_nr_to_scan_show(struct device *dev,
 	return scnprintf(buf, PAGE_SIZE, "%d\n", kgsl_nr_to_scan);
 }
 
-static void kgsl_release_page_vec(struct pagevec *pvec)
+static void kgsl_release_page_vec(struct folio_batch *fbatch)
 {
-	check_move_unevictable_pages(pvec);
-	__pagevec_release(pvec);
+	check_move_unevictable_folios(fbatch);
+	folio_batch_release(fbatch);
 }
 
 static u32 kgsl_reclaim_process(struct kgsl_process_private *process,
@@ -289,7 +289,7 @@ static u32 kgsl_reclaim_process(struct kgsl_process_private *process,
 
 		if (!kgsl_mmu_unmap(memdesc->pagetable, memdesc)) {
 			int i;
-			struct pagevec pvec;
+			struct folio_batch fbatch;
 
 			/*
 			 * Pages that are first allocated are by default added to
@@ -302,20 +302,20 @@ static u32 kgsl_reclaim_process(struct kgsl_process_private *process,
 			 * will have to be on the unevictable list.
 			 */
 			mapping_clear_unevictable(memdesc->shmem_filp->f_mapping);
-			pagevec_init(&pvec);
+			folio_batch_init(&fbatch);
 			for (i = 0; i < memdesc->page_count; i++) {
 				set_page_dirty_lock(memdesc->pages[i]);
 				spin_lock(&memdesc->lock);
-				pagevec_add(&pvec, memdesc->pages[i]);
+				folio_batch_add(&fbatch, page_folio(memdesc->pages[i]));
 				memdesc->pages[i] = NULL;
 				atomic_inc(&process->unpinned_page_count);
 				spin_unlock(&memdesc->lock);
-				if (pagevec_count(&pvec) == PAGEVEC_SIZE)
-					kgsl_release_page_vec(&pvec);
+				if (!folio_batch_space(&fbatch))
+					kgsl_release_page_vec(&fbatch);
 				remaining--;
 			}
-			if (pagevec_count(&pvec))
-				kgsl_release_page_vec(&pvec);
+			if (folio_batch_count(&fbatch))
+				kgsl_release_page_vec(&fbatch);
 
 			reclaim_shmem_address_space(memdesc->shmem_filp->f_mapping);
 			mapping_set_unevictable(memdesc->shmem_filp->f_mapping);

@@ -766,7 +766,7 @@ int ipa_wdi_sw_stats(struct ipa_wdi_tx_info *info);
  *
  * @Return 0 on success, negative on failure
  */
-int ipa_wdi_get_capabilities(
+static inline int ipa_wdi_get_capabilities(
 	struct ipa_wdi_capabilities_out_params *out)
 {
 	return -EPERM;

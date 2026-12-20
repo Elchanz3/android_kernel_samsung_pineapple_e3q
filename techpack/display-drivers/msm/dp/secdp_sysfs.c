@@ -79,17 +79,17 @@ exit:
 	return ret;
 }
 
-static struct secdp_sysfs_private *secdp_get_sysfs_private(struct class *class)
+static struct secdp_sysfs_private *secdp_get_sysfs_private(const struct class *class)
 {
 	struct secdp_sysfs *dp_sysfs;
 
-	dp_sysfs = container_of(class, struct secdp_sysfs, dp_class);
+	dp_sysfs = container_of((struct class *)class, struct secdp_sysfs, dp_class);
 	return container_of(dp_sysfs, struct secdp_sysfs_private, dp_sysfs);
 }
 
 #if defined(CONFIG_SECDP_FACTORY_DPSWITCH_TEST)
-static ssize_t dp_sbu_sw_sel_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_sbu_sw_sel_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	int sbu_sw_sel, sbu_sw_oe, val[10] = {0,};
@@ -123,8 +123,8 @@ static CLASS_ATTR_WO(dp_sbu_sw_sel);
 #define SECDP_DEX_ADAPTER_SKIP	"SkipAdapterCheck"
 #define SECDP_EXTDISP_OFF	"ExtDispOff"
 
-static ssize_t dex_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t dex_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	struct secdp_misc *sec;
@@ -166,8 +166,8 @@ static ssize_t dex_show(struct class *class,
  */
 #define MAX_DEX_STORE_LEN	1024
 
-static ssize_t dex_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dex_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	struct secdp_misc *sec;
@@ -360,8 +360,8 @@ exit:
 
 static CLASS_ATTR_RW(dex);
 
-static ssize_t dex_ver_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t dex_ver_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	struct secdp_adapter *adapter;
@@ -382,8 +382,8 @@ static ssize_t dex_ver_show(struct class *class,
 static CLASS_ATTR_RO(dex_ver);
 
 /* note: needs test once wifi is fixed */
-static ssize_t monitor_info_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t monitor_info_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	struct dp_panel *panel;
@@ -420,8 +420,8 @@ exit:
 static CLASS_ATTR_RO(monitor_info);
 
 #ifdef SYSFS_BW_CODE
-static ssize_t bw_code_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t bw_code_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	struct dp_parser *parser;
@@ -474,14 +474,14 @@ static CLASS_ATTR_RO(bw_code);
 #endif
 
 #if defined(CONFIG_SECDP_BIGDATA)
-static ssize_t dp_error_info_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_error_info_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	return _secdp_bigdata_show(class, attr, buf);
 }
 
-static ssize_t dp_error_info_store(struct class *dev,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_error_info_store(const struct class *dev,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	return _secdp_bigdata_store(dev, attr, buf, size);
 }
@@ -637,8 +637,8 @@ void secdp_self_test_start_hdcp_test(struct secdp_sysfs *dp_sysfs,
 		msecs_to_jiffies(delay * 1000));
 }
 
-static ssize_t dp_self_test_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t dp_self_test_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	int i, j, rc = 0;
 
@@ -677,8 +677,8 @@ static void dp_self_test_clear_func(int cmd)
 		g_self_test[cmd].clear();
 }
 
-static ssize_t dp_self_test_store(struct class *dev,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_self_test_store(const struct class *dev,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	int val[ST_ARG_CNT + 2] = {0, };
 	int arg, arg_cnt, cmd, i;
@@ -733,8 +733,8 @@ bool secdp_func_trace;
 #define SECDP_FUNC_TRACE  "func_trace"   //ex) echo "func_trace,1" > dp_debug
 #define SECDP_SSC_ONOFF	  "ssc"          //ex) echo "ssc,1" > dp_debug
 
-static ssize_t dp_debug_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t dp_debug_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	struct secdp_misc *sec;
@@ -773,8 +773,8 @@ static ssize_t dp_debug_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_debug_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_debug_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	struct secdp_misc *sec;
@@ -862,8 +862,8 @@ exit:
 
 static CLASS_ATTR_RW(dp_debug);
 
-static ssize_t dp_unit_test_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t dp_unit_test_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	int rc, cmd;
@@ -886,8 +886,8 @@ static ssize_t dp_unit_test_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_unit_test_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_unit_test_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	int val[10] = {0, };
@@ -911,8 +911,8 @@ exit:
 
 static CLASS_ATTR_RW(dp_unit_test);
 
-static ssize_t dp_aux_cfg_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_aux_cfg_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -926,8 +926,8 @@ static ssize_t dp_aux_cfg_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_aux_cfg_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_aux_cfg_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -942,8 +942,8 @@ static ssize_t dp_aux_cfg_store(struct class *class,
 
 static CLASS_ATTR_RW(dp_aux_cfg);
 
-static ssize_t dp_preshoot_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_preshoot_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -957,8 +957,8 @@ static ssize_t dp_preshoot_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_preshoot_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_preshoot_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -980,8 +980,8 @@ end:
 
 static CLASS_ATTR_RW(dp_preshoot);
 
-static ssize_t dp_hbr2_3_voltage_swing_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_hbr2_3_voltage_swing_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -995,8 +995,8 @@ static ssize_t dp_hbr2_3_voltage_swing_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_hbr2_3_voltage_swing_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_hbr2_3_voltage_swing_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1019,8 +1019,8 @@ end:
 
 static CLASS_ATTR_RW(dp_hbr2_3_voltage_swing);
 
-static ssize_t dp_hbr2_3_pre_emphasis_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_hbr2_3_pre_emphasis_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1034,8 +1034,8 @@ static ssize_t dp_hbr2_3_pre_emphasis_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_hbr2_3_pre_emphasis_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_hbr2_3_pre_emphasis_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1057,8 +1057,8 @@ end:
 
 static CLASS_ATTR_RW(dp_hbr2_3_pre_emphasis);
 
-static ssize_t dp_hbr_rbr_voltage_swing_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_hbr_rbr_voltage_swing_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1072,8 +1072,8 @@ static ssize_t dp_hbr_rbr_voltage_swing_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_hbr_rbr_voltage_swing_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_hbr_rbr_voltage_swing_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1095,8 +1095,8 @@ end:
 
 static CLASS_ATTR_RW(dp_hbr_rbr_voltage_swing);
 
-static ssize_t dp_hbr_rbr_pre_emphasis_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_hbr_rbr_pre_emphasis_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1110,8 +1110,8 @@ static ssize_t dp_hbr_rbr_pre_emphasis_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_hbr_rbr_pre_emphasis_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_hbr_rbr_pre_emphasis_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1133,8 +1133,8 @@ end:
 
 static CLASS_ATTR_RW(dp_hbr_rbr_pre_emphasis);
 
-static ssize_t dp_pref_skip_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_pref_skip_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	int skip, rc;
@@ -1148,8 +1148,8 @@ static ssize_t dp_pref_skip_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_pref_skip_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_pref_skip_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	int i, val[30] = {0, };
@@ -1175,8 +1175,8 @@ exit:
 
 static CLASS_ATTR_RW(dp_pref_skip);
 
-static ssize_t dp_pref_ratio_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_pref_ratio_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	int ratio, rc;
@@ -1190,8 +1190,8 @@ static ssize_t dp_pref_ratio_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_pref_ratio_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_pref_ratio_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	int i, val[30] = {0, };
@@ -1218,8 +1218,8 @@ exit:
 static CLASS_ATTR_RW(dp_pref_ratio);
 
 #if IS_ENABLED(CONFIG_COMBO_REDRIVER_PS5169)
-static ssize_t dp_ps5169_rbr_eq0_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_rbr_eq0_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1233,8 +1233,8 @@ static ssize_t dp_ps5169_rbr_eq0_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_rbr_eq0_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_rbr_eq0_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1255,8 +1255,8 @@ end:
 }
 static CLASS_ATTR_RW(dp_ps5169_rbr_eq0);
 
-static ssize_t dp_ps5169_rbr_eq1_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_rbr_eq1_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1270,8 +1270,8 @@ static ssize_t dp_ps5169_rbr_eq1_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_rbr_eq1_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_rbr_eq1_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1292,8 +1292,8 @@ end:
 }
 static CLASS_ATTR_RW(dp_ps5169_rbr_eq1);
 
-static ssize_t dp_ps5169_hbr_eq0_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_hbr_eq0_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1307,8 +1307,8 @@ static ssize_t dp_ps5169_hbr_eq0_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_hbr_eq0_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_hbr_eq0_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1329,8 +1329,8 @@ end:
 }
 static CLASS_ATTR_RW(dp_ps5169_hbr_eq0);
 
-static ssize_t dp_ps5169_hbr_eq1_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_hbr_eq1_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1344,8 +1344,8 @@ static ssize_t dp_ps5169_hbr_eq1_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_hbr_eq1_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_hbr_eq1_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1366,8 +1366,8 @@ end:
 }
 static CLASS_ATTR_RW(dp_ps5169_hbr_eq1);
 
-static ssize_t dp_ps5169_hbr2_eq0_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_hbr2_eq0_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1381,8 +1381,8 @@ static ssize_t dp_ps5169_hbr2_eq0_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_hbr2_eq0_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_hbr2_eq0_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1403,8 +1403,8 @@ end:
 }
 static CLASS_ATTR_RW(dp_ps5169_hbr2_eq0);
 
-static ssize_t dp_ps5169_hbr2_eq1_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_hbr2_eq1_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1418,8 +1418,8 @@ static ssize_t dp_ps5169_hbr2_eq1_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_hbr2_eq1_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_hbr2_eq1_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1440,8 +1440,8 @@ end:
 }
 static CLASS_ATTR_RW(dp_ps5169_hbr2_eq1);
 
-static ssize_t dp_ps5169_hbr3_eq0_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_hbr3_eq0_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1455,8 +1455,8 @@ static ssize_t dp_ps5169_hbr3_eq0_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_hbr3_eq0_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_hbr3_eq0_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1477,8 +1477,8 @@ end:
 }
 static CLASS_ATTR_RW(dp_ps5169_hbr3_eq0);
 
-static ssize_t dp_ps5169_hbr3_eq1_show(struct class *class,
-		struct class_attribute *attr, char *buf)
+static ssize_t dp_ps5169_hbr3_eq1_show(const struct class *class,
+		const struct class_attribute *attr, char *buf)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_1K] = {0,};
@@ -1492,8 +1492,8 @@ static ssize_t dp_ps5169_hbr3_eq1_show(struct class *class,
 	return rc;
 }
 
-static ssize_t dp_ps5169_hbr3_eq1_store(struct class *class,
-		struct class_attribute *attr, const char *buf, size_t size)
+static ssize_t dp_ps5169_hbr3_eq1_store(const struct class *class,
+		const struct class_attribute *attr, const char *buf, size_t size)
 {
 	struct secdp_sysfs_private *sysfs;
 	char tmp[SZ_64] = {0,};
@@ -1631,7 +1631,6 @@ struct secdp_sysfs *secdp_sysfs_get(struct secdp_sysfs_in *in)
 
 	dp_class = &dp_sysfs->dp_class;
 	dp_class->name = "dp_sec";
-	dp_class->owner = THIS_MODULE;
 	dp_class->class_groups = secdp_class_groups;
 	rc = class_register(dp_class);
 	if (rc) {

@@ -700,7 +700,7 @@ static int cb_probe_handler(struct device *dev)
 		return -EINVAL;
 	}
 
-	ret = dma_set_max_seg_size(dev, DMA_BIT_MASK(32));
+	ret = dma_set_max_seg_size(dev, UINT_MAX);
 	if (ret) {
 		dev_err(dev, "Failed to set segment size\n");
 		return ret;

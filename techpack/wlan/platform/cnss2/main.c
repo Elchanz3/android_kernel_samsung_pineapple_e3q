@@ -6414,7 +6414,7 @@ static int sec_create_wifi_sysfs(struct cnss_plat_data *plat_priv)
 	return ret;
 }
 
-static void sec_remove_wifi_sysfs(struct cnss_plat_data *plat_priv)
+static void __maybe_unused sec_remove_wifi_sysfs(struct cnss_plat_data *plat_priv)
 {
 	if (plat_priv->wifi_kobj) {
 		sysfs_remove_group(plat_priv->wifi_kobj,

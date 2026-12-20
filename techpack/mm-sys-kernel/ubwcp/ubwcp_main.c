@@ -1491,8 +1491,8 @@ static int ubwcp_dma_map(struct ubwcp_buf *buf,
 		goto err;
 	}
 
-	dma_set_max_seg_size(dev, DMA_BIT_MASK(32));
-	dma_set_seg_boundary(dev, (unsigned long)DMA_BIT_MASK(64));
+	dma_set_max_seg_size(dev, UINT_MAX);
+	dma_set_seg_boundary(dev, ULONG_MAX);
 
 	sgt = dma_buf_map_attachment(attachment, DMA_BIDIRECTIONAL);
 	if (IS_ERR_OR_NULL(sgt)) {
@@ -3360,8 +3360,8 @@ static int ubwcp_probe_cb_desc(struct platform_device *pdev)
 					UBWCP_BUFFER_DESC_COUNT;
 	ubwcp->dev_desc_cb = &pdev->dev;
 
-	dma_set_max_seg_size(ubwcp->dev_desc_cb, DMA_BIT_MASK(32));
-	dma_set_seg_boundary(ubwcp->dev_desc_cb, (unsigned long)DMA_BIT_MASK(64));
+	dma_set_max_seg_size(ubwcp->dev_desc_cb, UINT_MAX);
+	dma_set_seg_boundary(ubwcp->dev_desc_cb, ULONG_MAX);
 
 	/* Allocate buffer descriptors. UBWCP is iocoherent device.
 	 * Thus we don't need to flush after updates to buffer descriptors.
