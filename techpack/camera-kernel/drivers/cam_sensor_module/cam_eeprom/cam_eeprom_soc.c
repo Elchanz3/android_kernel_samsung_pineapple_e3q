@@ -352,7 +352,8 @@ int cam_eeprom_parse_dt(struct cam_eeprom_ctrl_t *e_ctrl)
 
 	rc = cam_eeprom_get_dt_data(e_ctrl);
 	if (rc < 0)
-		CAM_DBG(CAM_EEPROM, "failed: eeprom get dt data rc %d", rc);
+		CAM_ERR(CAM_EEPROM, "%s: eeprom get dt data failed rc %d",
+			of_node_full_name(of_node), rc);
 
 	if ((e_ctrl->userspace_probe == false) &&
 			(e_ctrl->io_master_info.master_type != SPI_MASTER)) {

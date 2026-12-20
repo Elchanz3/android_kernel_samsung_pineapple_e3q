@@ -2478,7 +2478,13 @@ static int cam_soc_util_get_gpio_info(struct cam_hw_soc_info *soc_info)
 	}
 
 	for (i = 0; i < gpio_array_size; i++) {
-		gpio_array[i] = of_get_gpio(of_node, i);
+		int gpio = of_get_gpio(of_node, i);
+
+		/* bring-up debug: a negative value does not fit the u16 array */
+		if (gpio < 0)
+			CAM_ERR(CAM_UTIL, "%s: gpio[%d] lookup failed %d",
+				of_node_full_name(of_node), i, gpio);
+		gpio_array[i] = gpio;
 		CAM_DBG(CAM_UTIL, "gpio_array[%d] = %d", i, gpio_array[i]);
 	}
 
