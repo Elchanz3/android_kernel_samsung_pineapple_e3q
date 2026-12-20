@@ -6,6 +6,7 @@
 
 #include <linux/init.h>
 #include <linux/pinctrl/consumer.h>
+#include <linux/gpio/driver.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/platform_device.h>
@@ -809,10 +810,55 @@ static int cam_res_mgr_shared_pinctrl_init(
 	return 0;
 }
 
+/*
+ * The e3q device tree stores the shared gpios as global numbers of
+ * android14-6.1, where gpiolib handed out the bases downwards from 512.
+ * Since 6.2 the bases grow upwards from 512 in the same registration order,
+ * so walk the chips in that order and move a legacy number to its chip and
+ * offset of today.
+ */
+struct cam_res_legacy_gpio {
+	unsigned int legacy;
+	int top;
+	int gpio;
+};
+
+static int cam_res_mgr_legacy_gpio_match(struct gpio_chip *gc, void *data)
+{
+	struct cam_res_legacy_gpio *l = data;
+	int old_base = l->top - gc->ngpio;
+
+	if (l->legacy >= old_base && l->legacy < l->top) {
+		l->gpio = gc->base + (l->legacy - old_base);
+		return 1;
+	}
+	l->top = old_base;
+	return 0;
+}
+
+static uint cam_res_mgr_legacy_gpio(uint gpio)
+{
+	struct cam_res_legacy_gpio l = { .legacy = gpio, .top = 512, .gpio = -1 };
+	struct gpio_device *gdev;
+
+	if (gpio >= 512)
+		return gpio;
+
+	gdev = gpio_device_find(&l, cam_res_mgr_legacy_gpio_match);
+	if (!gdev || l.gpio < 0) {
+		CAM_ERR(CAM_RES, "legacy gpio %u not found", gpio);
+		return gpio;
+	}
+	gpio_device_put(gdev);
+
+	CAM_INFO(CAM_RES, "legacy gpio %u is gpio %d", gpio, l.gpio);
+	return l.gpio;
+}
+
 static int cam_res_mgr_parse_dt_shared_gpio(
 	struct device *dev)
 {
-	int rc = 0;
+	int rc = 0, i = 0;
 	struct device_node *of_node = NULL;
 	struct cam_res_mgr_dt *dt = NULL;
 
@@ -847,6 +893,9 @@ static int cam_res_mgr_parse_dt_shared_gpio(
 		CAM_ERR(CAM_RES, "Get shared gpio array failed.");
 		return -EINVAL;
 	}
+
+	for (i = 0; i < dt->num_shared_gpio; i++)
+		dt->shared_gpio[i] = cam_res_mgr_legacy_gpio(dt->shared_gpio[i]);
 
 	return rc;
 }
@@ -903,6 +952,10 @@ static int cam_res_mgr_parse_dt_shared_pinctrl_gpio(
 		CAM_ERR(CAM_RES, "Get shared pinctrl gpio array failed.");
 		return -EINVAL;
 	}
+
+	for (i = 0; i < dt->num_shared_pctrl_gpio; i++)
+		dt->shared_pctrl_gpio[i] =
+			cam_res_mgr_legacy_gpio(dt->shared_pctrl_gpio[i]);
 
 	for (i = 0; i < pinctrl_name_nodes; i++) {
 		rc = of_property_read_string_index(of_node,
