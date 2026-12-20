@@ -777,7 +777,7 @@ int icc_disable(struct icc_path *path)
 EXPORT_SYMBOL_GPL(icc_disable);
 
 /**
- * icc_get() - return a handle for path between two endpoints
+ * icc_get_by_id() - return a handle for path between two endpoint ids
  * @dev: the device requesting the path
  * @src_id: source device port id
  * @dst_id: destination device port id
@@ -792,7 +792,7 @@ EXPORT_SYMBOL_GPL(icc_disable);
  * Return: icc_path pointer on success, ERR_PTR() on error or NULL if the
  * interconnect API is disabled.
  */
-struct icc_path *icc_get(struct device *dev, const int src_id, const int dst_id)
+struct icc_path *icc_get_by_id(struct device *dev, const int src_id, const int dst_id)
 {
 	struct icc_node *src, *dst;
 	struct icc_path *path = ERR_PTR(-EPROBE_DEFER);
@@ -823,7 +823,7 @@ out:
 	mutex_unlock(&icc_lock);
 	return path;
 }
-EXPORT_SYMBOL_GPL(icc_get);
+EXPORT_SYMBOL_GPL(icc_get_by_id);
 
 /**
  * icc_put() - release the reference to the icc_path
