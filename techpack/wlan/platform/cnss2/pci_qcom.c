@@ -563,6 +563,22 @@ void cnss_register_iommu_fault_handler(struct cnss_pci_data *pci_priv)
 }
 #endif
 
+static int cnss_pci_get_iommu_addr_pool(struct cnss_pci_data *pci_priv,
+					struct device_node *iommu_group_node)
+{
+	u32 addr_win[2];
+	int ret;
+
+	ret = of_property_read_u32_array(iommu_group_node,
+					 "qcom,iommu-dma-addr-pool",
+					 addr_win, ARRAY_SIZE(addr_win));
+
+	pci_priv->smmu_iova_start = addr_win[0];
+	pci_priv->smmu_iova_len = addr_win[1];
+
+	return ret;
+}
+
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 5, 0))
 int cnss_pci_get_iommu_addr(struct cnss_pci_data *pci_priv,
 			    struct device_node *iommu_group_node)
@@ -575,8 +591,9 @@ int cnss_pci_get_iommu_addr(struct cnss_pci_data *pci_priv,
 
 	of_node = of_find_node_by_name(pci_dev->dev.of_node,
 				       "cnss_pci0_iommu_region_partition");
+	/* Android 14 DT overlays (e3q) still describe it with the pool property */
 	if (!of_node)
-		return -EINVAL;
+		return cnss_pci_get_iommu_addr_pool(pci_priv, iommu_group_node);
 
 	maps = of_get_property(of_node, "iommu-addresses", &size);
 	if (!maps) {
@@ -620,17 +637,7 @@ int cnss_pci_get_iommu_addr(struct cnss_pci_data *pci_priv,
 int cnss_pci_get_iommu_addr(struct cnss_pci_data *pci_priv,
 			    struct device_node *iommu_group_node)
 {
-	u32 addr_win[2];
-	int ret;
-
-	ret = of_property_read_u32_array(iommu_group_node,
-					 "qcom,iommu-dma-addr-pool",
-					 addr_win, ARRAY_SIZE(addr_win));
-
-	pci_priv->smmu_iova_start = addr_win[0];
-	pci_priv->smmu_iova_len = addr_win[1];
-
-	return ret;
+	return cnss_pci_get_iommu_addr_pool(pci_priv, iommu_group_node);
 }
 #endif
 
