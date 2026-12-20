@@ -4121,7 +4121,9 @@ lim_match_link_info(uint8_t req_link_id,
 {
 	uint8_t i;
 
-	for (i = 0; i < partner_info->num_partner_links; i++) {
+	/* bound by the array too, 6.6 FORTIFY flags the read otherwise */
+	for (i = 0; i < partner_info->num_partner_links &&
+	     i < QDF_ARRAY_SIZE(partner_info->partner_link_info); i++) {
 		if (partner_info->partner_link_info[i].link_id == req_link_id &&
 		    (qdf_is_macaddr_equal(link_addr,
 					  &partner_info->partner_link_info[i].link_addr)))
