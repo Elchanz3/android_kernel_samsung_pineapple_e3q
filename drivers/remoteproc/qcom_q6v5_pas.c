@@ -1892,6 +1892,17 @@ static int adsp_probe(struct platform_device *pdev)
 	adsp->both_dumps = desc->both_dumps;
 	adsp->region_assign_idx = desc->region_assign_idx;
 	adsp->region_assign_count = min_t(int, MAX_ASSIGN_COUNT, desc->region_assign_count);
+	/*
+	 * Like the android14-6.1 mpss_dsm_mem_reg handling, assign every shareable
+	 * region the DT lists: e3q has a third modem DSM region (qlink_logging).
+	 */
+	if (adsp->region_assign_idx) {
+		int n = of_count_phandle_with_args(pdev->dev.of_node, "memory-region",
+						   NULL) - adsp->region_assign_idx;
+
+		if (n > adsp->region_assign_count)
+			adsp->region_assign_count = min_t(int, MAX_ASSIGN_COUNT, n);
+	}
 	adsp->region_assign_vmid = desc->region_assign_vmid;
 	adsp->region_assign_shared = desc->region_assign_shared;
 	adsp->dma_phys_below_32b = desc->dma_phys_below_32b;
