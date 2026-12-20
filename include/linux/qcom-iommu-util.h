@@ -40,6 +40,10 @@
 #define IOMMU_SYS_CACHE_NWA	(0)
 #endif
 
+/* Names used by the Android 14 techpacks (6.1 qcom kernel) */
+#define IOMMU_USE_UPSTREAM_HINT	(IOMMU_SYS_CACHE)
+#define IOMMU_USE_LLC_NWA	(IOMMU_SYS_CACHE_NWA)
+
 /* vendor iommu fault flags */
 #define IOMMU_FAULT_TRANSLATION         (1 << 2)
 #define IOMMU_FAULT_PERMISSION          (1 << 3)
