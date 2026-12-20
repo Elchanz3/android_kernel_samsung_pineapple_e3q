@@ -1877,6 +1877,31 @@ static int configfs_composite_setup(struct usb_gadget *gadget,
 		return 0;
 	}
 
+#if IS_ENABLED(CONFIG_USB_CONFIGFS_F_SS_MON_GADGET)
+	/*
+	 * android14-6.1 handed every control request to the function setup
+	 * callbacks first (android_setup). ss_mon relies on it to report the
+	 * enumeration to the typec manager and to raise the vbus current, the
+	 * typec manager otherwise drops the connection as not enumerated.
+	 */
+	{
+		struct usb_configuration *c;
+		struct usb_function *f;
+
+		list_for_each_entry(c, &cdev->configs, list) {
+			list_for_each_entry(f, &c->functions, list) {
+				if (!f->setup || strcmp(f->name, "ss_mon"))
+					continue;
+				ret = f->setup(f, ctrl);
+				if (ret >= 0) {
+					spin_unlock_irqrestore(&gi->spinlock, flags);
+					return ret;
+				}
+			}
+		}
+	}
+#endif
+
 	ret = composite_setup(gadget, ctrl);
 	spin_unlock_irqrestore(&gi->spinlock, flags);
 	return ret;
