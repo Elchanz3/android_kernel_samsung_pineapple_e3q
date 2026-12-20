@@ -288,6 +288,7 @@ extern int qcom_scm_invoke_callback_response(phys_addr_t out_buf,
 
 extern int qcom_scm_lmh_dcvsh(u32 payload_fn, u32 payload_reg, u32 payload_val,
 			      u64 limit_node, u32 node_id, u64 version);
+extern int qcom_scm_prefetch_tgt_ctrl(bool en);
 extern int qcom_scm_lmh_profile_change(u32 profile_id);
 extern bool qcom_scm_lmh_dcvsh_available(void);
 

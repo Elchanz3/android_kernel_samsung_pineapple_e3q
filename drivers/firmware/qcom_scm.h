@@ -209,6 +209,8 @@ extern int scm_legacy_call(struct device *dev, const struct qcom_scm_desc *desc,
 
 /* GPU Service IDs */
 #define QCOM_SCM_SVC_GPU		0x28
+#define QCOM_SCM_SVC_CPUCFG		0x29
+#define QCOM_SCM_CPUCFG_PREFETCH_TGT_CMD	0x1
 #define QCOM_SCM_SVC_GPU_INIT_REGS		0x1
 
 /* TOS Services and Function IDs */

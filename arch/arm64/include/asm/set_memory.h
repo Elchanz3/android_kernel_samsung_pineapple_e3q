@@ -6,6 +6,7 @@
 #include <asm-generic/set_memory.h>
 
 bool can_set_direct_map(void);
+int arch_set_direct_map_range_uncached(unsigned long addr, unsigned long numpages);
 #define can_set_direct_map can_set_direct_map
 
 int set_memory_valid(unsigned long addr, int numpages, int enable);
