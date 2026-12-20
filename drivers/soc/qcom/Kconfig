@@ -1289,4 +1289,13 @@ config GH_CPUSYS_VM_MEM_ACCESS
          Say Y here to compile the driver as a part of kernel or M to compile
          as a module.
 
+config IPA3
+	tristate "IPA3 support"
+	depends on NET
+	help
+	  This framework supports the Internet Packet Accelerator (IPA3) core.
+	  IPA is a programmable protocol processor HW block. The driver itself
+	  is built from techpack/dataipa; the Android 14 data and wlan techpacks
+	  test IS_ENABLED(CONFIG_IPA3).
+
 endmenu
